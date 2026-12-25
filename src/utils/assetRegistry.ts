@@ -40,16 +40,20 @@ export const AVAILABLE_TERRAIN_ASSETS: ReadonlySet<TerrainType> = new Set<Terrai
 export const HAS_HERO_ASSET = true;
 export const HAS_MEDAL_ASSETS = true;
 
+const BASE = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
 export function tileAssetUrl(tid: TileId): string {
-  return `/assets/tiles/${tid}.webp`;
+  return `${BASE}assets/tiles/${tid}.webp`;
 }
 
 export function terrainAssetUrl(type: TerrainType): string {
-  return `/assets/terrain/${type}.webp`;
+  return `${BASE}assets/terrain/${type}.webp`;
 }
 
-export const HERO_ASSET_URL = '/assets/ui/welcome-hero.webp';
+export const HERO_ASSET_URL = `${BASE}assets/ui/welcome-hero.webp`;
 
 export function medalAssetUrl(tier: MedalSlug): string {
-  return `/assets/ui/medal-${tier}.webp`;
+  return `${BASE}assets/ui/medal-${tier}.webp`;
 }

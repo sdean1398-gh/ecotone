@@ -24,4 +24,6 @@ ecotone_prototype.html
 *.log
 .DS_Store
 scripts/raw_assets/
+ecotone_reference_tiles.zip
+dist-pages/
 
