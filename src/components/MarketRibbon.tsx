@@ -24,8 +24,8 @@ export function MarketRibbon({ state, onSelectMarketTile }: MarketRibbonProps) {
   const entries = Object.entries(state.market) as [TileId, (typeof state.market)[string]][];
 
   return (
-    <section id="zoneMarketWrap" className="border-b border-slate-300 bg-white px-2.5 py-1.5">
-      <div className="mb-1 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wide text-slate-600">
+    <section id="zoneMarketWrap" className="border-b border-eco-border bg-eco-surface px-2.5 py-1.5">
+      <div className="mb-1 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wide text-eco-muted">
         <span id="mktTitle">
           {state.tier === 'site'
             ? 'Tile Shop (Tap to Buy & Place)'
@@ -56,22 +56,22 @@ export function MarketRibbon({ state, onSelectMarketTile }: MarketRibbonProps) {
               onClick={() => onSelectMarketTile(tid, pr)}
               className={`flex flex-col items-center rounded-md border-[1.5px] px-1 py-1 text-[10px] transition ${
                 isSel
-                  ? 'border-green-600 bg-green-100 shadow-[0_0_0_2px_rgba(22,163,74,0.25)]'
+                  ? 'border-eco-primary bg-eco-meadow shadow-[0_0_0_2px_rgba(46,158,91,0.28)]'
                   : isMatch
-                    ? 'border-amber-500 bg-amber-100'
-                    : 'border-slate-300 bg-slate-50 hover:border-eco-primary'
+                    ? 'border-[#D97706] bg-eco-techSoft'
+                    : 'border-eco-border bg-eco-bg hover:border-eco-primary'
               } ${cantAfford ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'}`}
             >
-              <span className="text-center font-bold leading-tight text-slate-900">
+              <span className="text-center font-bold leading-tight text-eco-ink">
                 {tShort(tid, state.kidsMode)}
               </span>
-              <span className="mt-0.5 flex items-center gap-0.5 font-extrabold text-slate-800 tabular-nums">
+              <span className="mt-0.5 flex items-center gap-0.5 font-extrabold text-eco-ink tabular-nums">
                 {`${pr} ${curUnit(state.kidsMode)}`}
                 {st.curve === 'NAT' && st.s > 0 && (
-                  <span className="text-red-600">{st.s >= 3 ? '▲▲' : '▲'}</span>
+                  <span className="text-[#B45309]">{st.s >= 3 ? '▲▲' : '▲'}</span>
                 )}
                 {st.curve === 'TEC' && pr < st.base && (
-                  <span className="text-sky-600">▼</span>
+                  <span className="text-eco-hydro">▼</span>
                 )}
               </span>
             </button>
@@ -81,14 +81,14 @@ export function MarketRibbon({ state, onSelectMarketTile }: MarketRibbonProps) {
 
       {/* Collapsible Lab Drawer for Basin RES-* Innovations */}
       {state.tier === 'basin' && state.research && (
-        <div className="mt-1.5 border-t border-indigo-100 pt-1">
+        <div className="mt-1.5 border-t border-eco-border pt-1">
           <button
             id="btnToggleLabDrawer"
             type="button"
             onClick={() => setLabOpen((o) => !o)}
-            className="flex w-full items-center justify-between text-[9.5px] font-extrabold uppercase tracking-wide text-indigo-800"
+            className="flex w-full items-center justify-between text-[9.5px] font-extrabold uppercase tracking-wide text-eco-hydro"
           >
-            <span>Lab Innovations (Max 1 Landmark each)</span>
+            <span>{state.kidsMode ? 'Special Inventions (Max 1 each)' : 'Lab Innovations (Max 1 Landmark each)'}</span>
             <span>{labOpen ? 'Hide ▾' : 'Show ▸'}</span>
           </button>
           {labOpen && (
@@ -123,16 +123,16 @@ export function MarketRibbon({ state, onSelectMarketTile }: MarketRibbonProps) {
                     }
                     className={`flex flex-col items-center rounded-md border px-1 py-0.5 text-[9.5px] ${
                       isSel
-                        ? 'border-indigo-700 bg-indigo-100'
+                        ? 'border-eco-hydro bg-eco-hydroSoft'
                         : isMatch
-                          ? 'border-amber-500 bg-amber-100'
-                          : 'border-indigo-200 bg-indigo-50/70'
-                    } ${disabled ? 'cursor-not-allowed opacity-45' : 'cursor-pointer hover:border-indigo-600'}`}
+                          ? 'border-[#D97706] bg-eco-techSoft'
+                          : 'border-[#B6D2D8] bg-[#F2F7F8]'
+                    } ${disabled ? 'cursor-not-allowed opacity-45' : 'cursor-pointer hover:border-eco-hydro'}`}
                   >
-                    <span className="truncate font-bold text-indigo-950">
+                    <span className="truncate font-bold text-eco-ink">
                       {tShort(tid, state.kidsMode)}
                     </span>
-                    <span className="font-extrabold text-indigo-800 tabular-nums">
+                    <span className="font-extrabold text-eco-hydro tabular-nums">
                       {access.reason === 'LANDMARK_CAP'
                         ? 'BUILT 1/1'
                         : access.reason === 'EXCLUSIVE'

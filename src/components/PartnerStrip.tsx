@@ -30,10 +30,10 @@ export function PartnerStrip({
   return (
     <div
       id="zonePartnerStrip"
-      className="flex items-center justify-between gap-2 border-y border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px]"
+      className="flex items-center justify-between gap-2 border-y border-[#BBD0EC] bg-[#EEF4FB] px-2.5 py-1 text-[11px]"
     >
-      <div className="flex min-w-0 items-center gap-1.5 font-semibold text-sky-900">
-        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-sky-600" />
+      <div className="flex min-w-0 items-center gap-1.5 font-semibold text-[#1E4B78]">
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#2563EB]" />
         <span id="partnerText" className="truncate">
           {mode === 'daily' && automaLog ? `${partnerText} · ${automaLog}` : partnerText}
         </span>
@@ -45,7 +45,7 @@ export function PartnerStrip({
             type="button"
             onClick={onCycleDiff}
             title="Change Rival AI Difficulty"
-            className="rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-[10px] font-extrabold text-orange-900 hover:bg-orange-100"
+            className="rounded-full border border-[#D9A77A] bg-eco-hazardSoft px-2 py-0.5 text-[10px] font-extrabold text-[#8A3B08] hover:bg-[#EED9B7]"
           >
             {`Rival: ${DIFF_LABELS[rivalDiff]}`}
           </button>
@@ -54,7 +54,7 @@ export function PartnerStrip({
           id="btnPivot"
           type="button"
           onClick={onPivotBot}
-          className="rounded-full border border-sky-600 bg-white px-2 py-0.5 text-[10px] font-bold text-sky-700 hover:bg-sky-100"
+          className="rounded-full border border-[#2563EB] bg-eco-surface px-2 py-0.5 text-[10px] font-bold text-[#1D4ED8] hover:bg-[#DBEAFE]"
         >
           {kidsMode ? '↻ Switch Buddy' : '↻ Pivot Bot'}
         </button>

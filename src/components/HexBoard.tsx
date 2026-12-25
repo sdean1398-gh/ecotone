@@ -9,6 +9,12 @@ import {
 } from '../contracts';
 import { axialToPixel, flatTopHexPoints, keyOf } from '../engine/hex';
 import { legalHexesFor } from '../engine/locks';
+import {
+  AVAILABLE_TERRAIN_ASSETS,
+  AVAILABLE_TILE_ASSETS,
+  terrainAssetUrl,
+  tileAssetUrl,
+} from '../utils/assetRegistry';
 import { lLabel, tShort } from '../utils/labels';
 import { TileArt } from './TileIcon';
 
@@ -20,18 +26,26 @@ interface HexBoardProps {
   enableZoomPan?: boolean;
 }
 
+// ART_DIRECTION.md Pillar Identity Palette (Layer 2)
 const PILLAR_FILL: Record<Pillar, string> = {
-  H: '#bae6fd',
-  B: '#bbf7d0',
-  T: '#e2e8f0',
-  HAZ: '#fed7aa',
+  H: '#E4F2F5',
+  B: '#E8F3E8',
+  T: '#FBF3E0',
+  HAZ: '#F3E7D3',
 };
 
 const PILLAR_STROKE: Record<Pillar, string> = {
-  H: '#0369a1',
-  B: '#14532d',
-  T: '#334155',
-  HAZ: '#b45309',
+  H: '#1F7A8C',
+  B: '#3A7D44',
+  T: '#C88A24',
+  HAZ: '#B45309',
+};
+
+const PILLAR_DASH: Record<Pillar, string | undefined> = {
+  H: undefined, // Solid 2.5px
+  B: '2.5 3', // Dotted 2.5px
+  T: '6 3', // Dashed 2.5px
+  HAZ: '4 3', // Caution dashed
 };
 
 export function HexBoard({
@@ -44,6 +58,7 @@ export function HexBoard({
   const wrapRef = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ width: 390, height: 340 });
   const [viewport, setViewport] = useState<ViewportState>({ zoom: 1, panX: 0, panY: 0 });
+  const [failedTiles, setFailedTiles] = useState<ReadonlySet<string>>(() => new Set());
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const dragStateRef = useRef<{
     startX: number;
@@ -56,7 +71,15 @@ export function HexBoard({
   } | null>(null);
   const suppressClickRef = useRef(false);
 
-  // Measure container responsively
+  const markTileFailed = (tid: string) => {
+    setFailedTiles((prev) => {
+      if (prev.has(tid)) return prev;
+      const next = new Set(prev);
+      next.add(tid);
+      return next;
+    });
+  };
+
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
@@ -76,7 +99,6 @@ export function HexBoard({
     };
   }, []);
 
-  // Reset zoom/pan when mode or tier changes
   useEffect(() => {
     const next = { zoom: 1, panX: 0, panY: 0 };
     setViewport(next);
@@ -167,8 +189,9 @@ export function HexBoard({
 
     const dx = e.clientX - ds.startX;
     const dy = e.clientY - ds.startY;
-    if (!ds.moved && Math.hypot(dx, dy) > 6) {
+    if (!ds.moved && Math.hypot(dx, dy) > 8) {
       ds.moved = true;
+      suppressClickRef.current = true;
     }
     if (ds.moved) {
       updateViewport({
@@ -185,7 +208,7 @@ export function HexBoard({
       suppressClickRef.current = true;
       window.setTimeout(() => {
         suppressClickRef.current = false;
-      }, 60);
+      }, 140);
     }
     if (pointersRef.current.size === 0) {
       dragStateRef.current = null;
@@ -215,8 +238,39 @@ export function HexBoard({
             : `Move staged! Tap ${state.kidsMode ? 'GO! NEXT TURN' : 'LOCK IN TURN'}`
           : 'Tap a tile below, or tap any board hex to inspect it';
 
-  const iconScale = (hexSize * 0.68) / 48;
-  const labelSize = Math.max(6.5, Math.round(hexSize * 0.22));
+  const iconScale = (hexSize * 0.64) / 48;
+  const labelSize = Math.max(6.2, Math.round(hexSize * 0.21));
+  const useSoilTex = AVAILABLE_TERRAIN_ASSETS.has('soil');
+
+  const renderLabelPill = (px: number, py: number, text: string, color: string, fSize = labelSize, yOffset = hexSize * 0.43) => {
+    const pillW = Math.min(hexSize * 1.48, Math.max(hexSize * 0.72, text.length * fSize * 0.62 + 8));
+    const pillH = fSize + 4;
+    return (
+      <g style={{ pointerEvents: 'none' }}>
+        <rect
+          x={px - pillW / 2}
+          y={py + yOffset - pillH / 2}
+          width={pillW}
+          height={pillH}
+          rx={pillH / 2}
+          fill="rgba(253, 251, 246, 0.92)"
+          stroke="rgba(221, 212, 193, 0.85)"
+          strokeWidth={0.7}
+        />
+        <text
+          x={px}
+          y={py + yOffset}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={fSize}
+          fontWeight={800}
+          fill={color}
+        >
+          {text}
+        </text>
+      </g>
+    );
+  };
 
   return (
     <div
@@ -242,20 +296,31 @@ export function HexBoard({
       >
         <defs>
           <pattern id="foundationHatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
-            <line x1="0" y1="0" x2="0" y2="6" stroke="#cbd5e1" strokeWidth="1.4" />
+            <line x1="0" y1="0" x2="0" y2="6" stroke="#c8bc9f" strokeWidth="1.2" />
           </pattern>
+          {board.hexes.map(([q, r]) => {
+            const k = keyOf(q, r);
+            const { x: px, y: py } = centers[k];
+            return (
+              <clipPath key={`clip-${k}`} id={`hex-clip-${k.replace(/,/g, '_')}`}>
+                <polygon points={flatTopHexPoints(px, py, hexSize - 2.1)} />
+              </clipPath>
+            );
+          })}
         </defs>
 
         <g transform={`translate(${cx + viewport.panX}, ${cy + viewport.panY}) scale(${viewport.zoom}) translate(${-cx}, ${-cy})`}>
           {board.hexes.map(([q, r]) => {
             const k = keyOf(q, r);
+            const clipId = `url(#hex-clip-${k.replace(/,/g, '_')})`;
             const { x: px, y: py } = centers[k];
             const pt = board.grid[k];
             const lock = board.locks[k];
             const isLegal = legalSet.has(k);
             const isFocusedLock = state.focusedLockKey === k;
-            const pts = flatTopHexPoints(px, py, hexSize - 1.8);
+            const pts = flatTopHexPoints(px, py, hexSize - 1.9);
 
+            // Empty Lock Hex
             if (!pt && lock) {
               const lockWords = lLabel(lock.lids[0], state.kidsMode).split(' ');
               const axesToDraw =
@@ -264,8 +329,8 @@ export function HexBoard({
                 <g key={k} data-hex={k} role="button" aria-label={`Lock ${lock.lids[0]} at ${k}`} onClick={() => handleHexTap(k)}>
                   <polygon
                     points={pts}
-                    fill={isFocusedLock ? '#fef08a' : '#1e293b'}
-                    stroke={isLegal ? '#22c55e' : '#f59e0b'}
+                    fill={isFocusedLock ? '#FEF3C7' : '#2C352E'}
+                    stroke={isLegal ? '#2E9E5B' : '#E5A93C'}
                     strokeWidth={isFocusedLock || isLegal ? 3 : 2.1}
                     strokeDasharray="4 3"
                   />
@@ -279,7 +344,7 @@ export function HexBoard({
                         y1={py + (y1 - py) * 0.46}
                         x2={px + (x2 - px) * 0.46}
                         y2={py + (y2 - py) * 0.46}
-                        stroke={isLegal ? '#22c55e' : 'rgba(251, 191, 36, 0.78)'}
+                        stroke={isLegal ? '#2E9E5B' : 'rgba(229, 169, 60, 0.82)'}
                         strokeWidth={isLegal ? 2.8 : 2}
                         style={{ pointerEvents: 'none' }}
                       />
@@ -292,7 +357,7 @@ export function HexBoard({
                     dominantBaseline="central"
                     fontSize={labelSize}
                     fontWeight={800}
-                    fill={isLegal ? '#4ade80' : isFocusedLock ? '#78350f' : '#fef3c7'}
+                    fill={isLegal ? '#86EFAC' : isFocusedLock ? '#78350F' : '#FBF3E0'}
                     style={{ pointerEvents: 'none' }}
                   >
                     {lockWords[0]}
@@ -304,7 +369,7 @@ export function HexBoard({
                     dominantBaseline="central"
                     fontSize={labelSize}
                     fontWeight={800}
-                    fill={isLegal ? '#4ade80' : isFocusedLock ? '#78350f' : '#fef3c7'}
+                    fill={isLegal ? '#86EFAC' : isFocusedLock ? '#78350F' : '#FBF3E0'}
                     style={{ pointerEvents: 'none' }}
                   >
                     {lockWords[1] || 'Lock'}
@@ -314,9 +379,9 @@ export function HexBoard({
                     y={py + hexSize * 0.44}
                     textAnchor="middle"
                     dominantBaseline="central"
-                    fontSize={Math.max(6, labelSize - 1)}
+                    fontSize={Math.max(5.8, labelSize - 0.8)}
                     fontWeight={700}
-                    fill={isFocusedLock ? '#92400e' : '#fcd34d'}
+                    fill={isFocusedLock ? '#92400E' : '#E5A93C'}
                     style={{ pointerEvents: 'none' }}
                   >
                     {lock.isMultiAxis ? '×2 LOCK' : '+BONUS'}
@@ -325,43 +390,87 @@ export function HexBoard({
               );
             }
 
+            // Empty Terrain Hex (Layer 1 soil texture + Layer 2 legal ring)
             if (!pt) {
               return (
                 <g key={k} data-hex={k} role="button" aria-label={`Empty hex ${k}`} onClick={() => handleHexTap(k)}>
+                  <polygon points={pts} fill="#E3D9C4" />
+                  {useSoilTex && (
+                    <image
+                      href={terrainAssetUrl('soil')}
+                      x={px - hexSize}
+                      y={py - hexSize}
+                      width={hexSize * 2}
+                      height={hexSize * 2}
+                      preserveAspectRatio="xMidYMid slice"
+                      clipPath={clipId}
+                      style={{ pointerEvents: 'none', opacity: 0.92 }}
+                    />
+                  )}
                   <polygon
                     points={pts}
-                    fill={isLegal ? '#dcfce7' : '#ffffff'}
-                    stroke={isLegal ? '#16a34a' : '#cbd5e1'}
-                    strokeWidth={isLegal ? 2.2 : 1.1}
+                    fill={isLegal ? 'rgba(58, 125, 68, 0.22)' : 'transparent'}
+                    stroke={isLegal ? '#2E9E5B' : '#CFC5B0'}
+                    strokeWidth={isLegal ? 2.4 : 1.1}
                   />
                 </g>
               );
             }
 
+            // Placed Tile (Strict 3-Layer Hierarchy)
             const td = TILES[pt.tid];
             const isFoundation = pt.remaining > 0;
-            const fill = isFoundation
-              ? 'url(#foundationHatch)'
-              : pt.tid === 'HAZ-01'
-                ? '#cbd5e1'
-                : PILLAR_FILL[td.pillar];
-            const stroke = isLegal && pt.tid === 'HAZ-02' ? '#16a34a' : PILLAR_STROKE[td.pillar];
-            const dash =
-              td.pillar === 'B' ? '2.5 2.2' : td.pillar === 'T' ? '6 2.5' : td.pillar === 'HAZ' ? '6 3' : undefined;
+            const hasWebp = AVAILABLE_TILE_ASSETS.has(pt.tid) && !failedTiles.has(pt.tid);
+            const stroke = isLegal && pt.tid === 'HAZ-02' ? '#2E9E5B' : PILLAR_STROKE[td.pillar];
+            const dash = PILLAR_DASH[td.pillar];
+            const baseFill = pt.tid === 'HAZ-01' ? '#C7C2B8' : PILLAR_FILL[td.pillar];
 
             return (
               <g key={k} data-hex={k} role="button" aria-label={`${td.name} at ${k}`} onClick={() => handleHexTap(k)}>
-                {isFoundation && <polygon points={pts} fill="#f8fafc" />}
+                {/* Layer 1: Illustrated Art (Hex-Masked WebP or SVG fallback) */}
+                <polygon points={pts} fill={hasWebp ? '#F6F2E8' : baseFill} />
+                {hasWebp ? (
+                  <image
+                    href={tileAssetUrl(pt.tid)}
+                    x={px - hexSize * 1.02}
+                    y={py - hexSize * 1.02}
+                    width={hexSize * 2.04}
+                    height={hexSize * 2.04}
+                    preserveAspectRatio="xMidYMid slice"
+                    clipPath={clipId}
+                    className={isFoundation ? 'foundation-art' : undefined}
+                    onError={() => markTileFailed(pt.tid)}
+                    style={{ pointerEvents: 'none' }}
+                  />
+                ) : (
+                  <g
+                    transform={`translate(${px}, ${py - hexSize * 0.13}) scale(${iconScale})`}
+                    style={{ opacity: isFoundation ? 0.55 : 1, pointerEvents: 'none' }}
+                  >
+                    <TileArt tid={pt.tid} />
+                  </g>
+                )}
+
+                {isFoundation && (
+                  <polygon
+                    points={pts}
+                    fill="url(#foundationHatch)"
+                    opacity={0.48}
+                    style={{ pointerEvents: 'none' }}
+                  />
+                )}
+
+                {/* Layer 2: Pillar Identity Rim (solid / dotted / dashed) + top-vertex pip */}
                 <polygon
                   points={pts}
-                  fill={fill}
+                  fill="none"
                   stroke={stroke}
                   strokeWidth={isLegal && pt.tid === 'HAZ-02' ? 3.2 : isFoundation ? 2 : 2.5}
                   strokeDasharray={dash}
+                  style={{ pointerEvents: 'none' }}
                 />
-                {/* Colorblind-safe top-vertex pillar pip */}
                 {td.pillar === 'H' && (
-                  <circle cx={px} cy={py - hexSize * 0.72} r={Math.max(2, hexSize * 0.08)} fill="#0369a1" style={{ pointerEvents: 'none' }} />
+                  <circle cx={px} cy={py - hexSize * 0.72} r={Math.max(2, hexSize * 0.08)} fill="#1F7A8C" style={{ pointerEvents: 'none' }} />
                 )}
                 {td.pillar === 'B' && (
                   <rect
@@ -370,7 +479,7 @@ export function HexBoard({
                     width={hexSize * 0.14}
                     height={hexSize * 0.14}
                     transform={`rotate(45 ${px} ${py - hexSize * 0.71})`}
-                    fill="#14532d"
+                    fill="#3A7D44"
                     style={{ pointerEvents: 'none' }}
                   />
                 )}
@@ -380,42 +489,30 @@ export function HexBoard({
                     y={py - hexSize * 0.78}
                     width={hexSize * 0.16}
                     height={hexSize * 0.12}
-                    fill="#334155"
+                    fill="#C88A24"
                     style={{ pointerEvents: 'none' }}
                   />
                 )}
 
-                <g
-                  transform={`translate(${px}, ${py - hexSize * 0.13}) scale(${iconScale})`}
-                  style={{ opacity: isFoundation ? 0.55 : 1, pointerEvents: 'none' }}
-                >
-                  <TileArt tid={pt.tid} />
-                </g>
-
-                <text
-                  x={px}
-                  y={py + hexSize * 0.43}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fontSize={labelSize}
-                  fontWeight={700}
-                  fill={isFoundation ? '#64748b' : '#0f172a'}
-                  style={{ pointerEvents: 'none' }}
-                >
-                  {tShort(pt.tid, state.kidsMode)}
-                </text>
+                {/* Layer 3: Tactical Telemetry (label pill + foundation countdown) */}
+                {renderLabelPill(
+                  px,
+                  py,
+                  tShort(pt.tid, state.kidsMode),
+                  isFoundation ? '#5C665B' : '#232B24',
+                )}
 
                 {isFoundation && (
                   <g style={{ pointerEvents: 'none' }}>
-                    <circle cx={px + hexSize * 0.42} cy={py - hexSize * 0.42} r={hexSize * 0.24} fill="#0f172a" />
+                    <circle cx={px + hexSize * 0.42} cy={py - hexSize * 0.42} r={hexSize * 0.24} fill="#232B24" />
                     <text
                       x={px + hexSize * 0.42}
                       y={py - hexSize * 0.41}
                       textAnchor="middle"
                       dominantBaseline="central"
-                      fontSize={Math.max(7.5, hexSize * 0.25)}
+                      fontSize={Math.max(7.2, hexSize * 0.24)}
                       fontWeight={800}
-                      fill="#ffffff"
+                      fill="#FDFBF6"
                     >
                       {pt.remaining}t
                     </text>
@@ -425,33 +522,72 @@ export function HexBoard({
             );
           })}
 
-          {/* Partner Ghost, Tutor TIP, and Your Staged Move */}
+          {/* Layer 3: Partner Ghost (#2563EB), Tutor TIP (#D97706), and Your Staged Move */}
           {!state.scout && state.partnerGhost && centers[state.partnerGhost.k] && (
             <g style={{ pointerEvents: 'none' }} data-overlay="partner-ghost">
-              <polygon
-                points={flatTopHexPoints(centers[state.partnerGhost.k].x, centers[state.partnerGhost.k].y, hexSize - 2.6)}
-                fill="rgba(224, 242, 254, 0.94)"
-                stroke="#0284c7"
-                strokeWidth={2.6}
-                strokeDasharray="5 3"
-              />
-              <g
-                transform={`translate(${centers[state.partnerGhost.k].x}, ${centers[state.partnerGhost.k].y - hexSize * 0.13}) scale(${iconScale})`}
-                style={{ opacity: 0.6 }}
-              >
-                <TileArt tid={state.partnerGhost.tid} />
-              </g>
-              <text
-                x={centers[state.partnerGhost.k].x}
-                y={centers[state.partnerGhost.k].y + hexSize * 0.43}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={Math.max(6, Math.round(hexSize * 0.19))}
-                fontWeight={800}
-                fill="#0369a1"
-              >
-                {`${state.kidsMode ? 'BUDDY' : 'BOT'} · ${tShort(state.partnerGhost.tid, state.kidsMode)}`}
-              </text>
+              {(() => {
+                const { x, y } = centers[state.partnerGhost.k];
+                const gTid = state.partnerGhost.tid;
+                const gWebp = AVAILABLE_TILE_ASSETS.has(gTid) && !failedTiles.has(gTid);
+                const gClip = `url(#hex-clip-${state.partnerGhost.k.replace(/,/g, '_')})`;
+                return (
+                  <>
+                    <polygon
+                      points={flatTopHexPoints(x, y, hexSize - 2.4)}
+                      fill="rgba(239, 246, 255, 0.88)"
+                      stroke="#2563EB"
+                      strokeWidth={2.5}
+                      strokeDasharray="5 3"
+                    />
+                    {gWebp ? (
+                      <image
+                        href={tileAssetUrl(gTid)}
+                        x={x - hexSize}
+                        y={y - hexSize}
+                        width={hexSize * 2}
+                        height={hexSize * 2}
+                        preserveAspectRatio="xMidYMid slice"
+                        clipPath={gClip}
+                        opacity={0.62}
+                      />
+                    ) : (
+                      <g transform={`translate(${x}, ${y - hexSize * 0.13}) scale(${iconScale})`} style={{ opacity: 0.62 }}>
+                        <TileArt tid={gTid} />
+                      </g>
+                    )}
+                    {renderLabelPill(
+                      x,
+                      y,
+                      `${state.kidsMode ? 'BUDDY' : 'BOT'} · ${tShort(gTid, state.kidsMode)}`,
+                      '#1D4ED8',
+                      Math.max(5.8, Math.round(hexSize * 0.18)),
+                    )}
+                    {state.partnerGhost.type === 'BUY' && (
+                      <g>
+                        <rect
+                          x={x - hexSize * 0.34}
+                          y={y - hexSize * 0.66}
+                          width={hexSize * 0.68}
+                          height={Math.max(10, hexSize * 0.28)}
+                          rx={5}
+                          fill="#2563EB"
+                        />
+                        <text
+                          x={x}
+                          y={y - hexSize * 0.52}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fontSize={Math.max(6, hexSize * 0.18)}
+                          fontWeight={800}
+                          fill="#ffffff"
+                        >
+                          {`−${state.partnerGhost.cost} Cr`}
+                        </text>
+                      </g>
+                    )}
+                  </>
+                );
+              })()}
             </g>
           )}
 
@@ -460,56 +596,89 @@ export function HexBoard({
             centers[state.tutorTip.k] &&
             (!state.staged || !('k' in state.staged) || state.staged.k !== state.tutorTip.k) && (
               <g style={{ pointerEvents: 'none' }} data-overlay="tutor-tip">
-                <polygon
-                  points={flatTopHexPoints(centers[state.tutorTip.k].x, centers[state.tutorTip.k].y, hexSize - 2.4)}
-                  fill="rgba(254, 243, 199, 0.92)"
-                  stroke="#d97706"
-                  strokeWidth={3.2}
-                  strokeDasharray="6 3"
-                />
-                <g
-                  transform={`translate(${centers[state.tutorTip.k].x}, ${centers[state.tutorTip.k].y - hexSize * 0.13}) scale(${iconScale})`}
-                >
-                  <TileArt tid={state.tutorTip.tid} />
-                </g>
-                <text
-                  x={centers[state.tutorTip.k].x}
-                  y={centers[state.tutorTip.k].y + hexSize * 0.43}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fontSize={Math.max(6.2, Math.round(hexSize * 0.21))}
-                  fontWeight={800}
-                  fill="#92400e"
-                >
-                  {`TIP: ${tShort(state.tutorTip.tid, state.kidsMode)}`}
-                </text>
+                {(() => {
+                  const { x, y } = centers[state.tutorTip.k];
+                  const tTid = state.tutorTip.tid;
+                  const tWebp = AVAILABLE_TILE_ASSETS.has(tTid) && !failedTiles.has(tTid);
+                  const tClip = `url(#hex-clip-${state.tutorTip.k.replace(/,/g, '_')})`;
+                  return (
+                    <>
+                      <polygon
+                        points={flatTopHexPoints(x, y, hexSize - 2.2)}
+                        fill="rgba(251, 243, 224, 0.90)"
+                        stroke="#D97706"
+                        strokeWidth={3.2}
+                        strokeDasharray="6 3"
+                      />
+                      {tWebp ? (
+                        <image
+                          href={tileAssetUrl(tTid)}
+                          x={x - hexSize}
+                          y={y - hexSize}
+                          width={hexSize * 2}
+                          height={hexSize * 2}
+                          preserveAspectRatio="xMidYMid slice"
+                          clipPath={tClip}
+                          opacity={0.85}
+                        />
+                      ) : (
+                        <g transform={`translate(${x}, ${y - hexSize * 0.13}) scale(${iconScale})`}>
+                          <TileArt tid={tTid} />
+                        </g>
+                      )}
+                      {renderLabelPill(
+                        x,
+                        y,
+                        `TIP: ${tShort(tTid, state.kidsMode)}`,
+                        '#92400E',
+                        Math.max(6, Math.round(hexSize * 0.19)),
+                      )}
+                    </>
+                  );
+                })()}
               </g>
             )}
 
           {!state.scout && state.staged && 'k' in state.staged && centers[state.staged.k] && (
             <g style={{ pointerEvents: 'none' }} data-overlay="staged-you">
-              <polygon
-                points={flatTopHexPoints(centers[state.staged.k].x, centers[state.staged.k].y, hexSize - 2.2)}
-                fill="rgba(220, 252, 231, 0.96)"
-                stroke="#14532d"
-                strokeWidth={3.2}
-              />
-              <g
-                transform={`translate(${centers[state.staged.k].x}, ${centers[state.staged.k].y - hexSize * 0.13}) scale(${iconScale})`}
-              >
-                <TileArt tid={state.staged.tid} />
-              </g>
-              <text
-                x={centers[state.staged.k].x}
-                y={centers[state.staged.k].y + hexSize * 0.42}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={Math.max(6.5, Math.round(hexSize * 0.22))}
-                fontWeight={800}
-                fill="#14532d"
-              >
-                {`YOU: ${tShort(state.staged.tid, state.kidsMode)}`}
-              </text>
+              {(() => {
+                const { x, y } = centers[state.staged.k];
+                const sTid = state.staged.tid;
+                const sWebp = AVAILABLE_TILE_ASSETS.has(sTid) && !failedTiles.has(sTid);
+                const sClip = `url(#hex-clip-${state.staged.k.replace(/,/g, '_')})`;
+                return (
+                  <>
+                    <polygon
+                      points={flatTopHexPoints(x, y, hexSize - 2)}
+                      fill="rgba(220, 232, 208, 0.95)"
+                      stroke="#264B34"
+                      strokeWidth={3.2}
+                    />
+                    {sWebp ? (
+                      <image
+                        href={tileAssetUrl(sTid)}
+                        x={x - hexSize}
+                        y={y - hexSize}
+                        width={hexSize * 2}
+                        height={hexSize * 2}
+                        preserveAspectRatio="xMidYMid slice"
+                        clipPath={sClip}
+                      />
+                    ) : (
+                      <g transform={`translate(${x}, ${y - hexSize * 0.13}) scale(${iconScale})`}>
+                        <TileArt tid={sTid} />
+                      </g>
+                    )}
+                    {renderLabelPill(
+                      x,
+                      y,
+                      `YOU: ${tShort(sTid, state.kidsMode)}`,
+                      '#264B34',
+                      Math.max(6.2, Math.round(hexSize * 0.2)),
+                    )}
+                  </>
+                );
+              })()}
             </g>
           )}
 
@@ -519,14 +688,7 @@ export function HexBoard({
             if (!c) return null;
             return (
               <g key={p.id} transform={`translate(${c.x}, ${c.y - 10})`} className="vp-floater">
-                <text
-                  x={1}
-                  y={1}
-                  textAnchor="middle"
-                  fontSize={12}
-                  fontWeight={800}
-                  fill="#ffffff"
-                >
+                <text x={1} y={1} textAnchor="middle" fontSize={12} fontWeight={800} fill="#FDFBF6">
                   {p.text}
                 </text>
                 <text textAnchor="middle" fontSize={12} fontWeight={800} fill={p.color}>
@@ -541,20 +703,20 @@ export function HexBoard({
       {/* Top instruction pill */}
       <div
         id="boardBanner"
-        className={`pointer-events-none absolute left-1/2 top-1.5 max-w-[94%] -translate-x-1/2 truncate rounded-full px-3 py-1 text-[11px] font-semibold text-white ${
-          state.scout ? 'bg-orange-600' : 'bg-slate-900/85'
+        className={`pointer-events-none absolute left-1/2 top-1.5 max-w-[94%] -translate-x-1/2 truncate rounded-full px-3 py-1 text-[11px] font-semibold text-[#FDFBF6] shadow-sm ${
+          state.scout ? 'bg-orange-700' : 'bg-[#232B24]/85'
         }`}
       >
         {bannerText}
       </div>
 
-      {/* Basin Zoom/Pan controls (shown when enableZoomPan is true) */}
+      {/* Basin Zoom/Pan controls */}
       {enableZoomPan && (
-        <div className="absolute bottom-2 right-2 flex items-center gap-1 rounded-lg border border-slate-300 bg-white/95 p-1 shadow-sm">
+        <div className="absolute bottom-2 right-2 flex items-center gap-1 rounded-lg border border-eco-border bg-eco-surface/95 p-1 shadow-sm">
           <button
             id="btnZoomOut"
             type="button"
-            className="flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-slate-50 text-sm font-bold text-slate-700 hover:bg-slate-100"
+            className="flex h-7 w-7 items-center justify-center rounded border border-eco-border bg-eco-bg text-sm font-bold text-eco-ink hover:bg-eco-soil/50"
             onClick={() => updateViewport({ ...viewport, zoom: viewport.zoom - 0.25 })}
             aria-label="Zoom out"
           >
@@ -563,7 +725,7 @@ export function HexBoard({
           <button
             id="btnZoomReset"
             type="button"
-            className="h-7 rounded border border-slate-200 bg-slate-50 px-1.5 text-[10px] font-extrabold text-slate-700 hover:bg-slate-100 tabular-nums"
+            className="h-7 rounded border border-eco-border bg-eco-bg px-1.5 text-[10px] font-extrabold text-eco-ink hover:bg-eco-soil/50 tabular-nums"
             onClick={() => updateViewport({ zoom: 1, panX: 0, panY: 0 })}
             aria-label="Reset zoom"
           >
@@ -572,7 +734,7 @@ export function HexBoard({
           <button
             id="btnZoomIn"
             type="button"
-            className="flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-slate-50 text-sm font-bold text-slate-700 hover:bg-slate-100"
+            className="flex h-7 w-7 items-center justify-center rounded border border-eco-border bg-eco-bg text-sm font-bold text-eco-ink hover:bg-eco-soil/50"
             onClick={() => updateViewport({ ...viewport, zoom: viewport.zoom + 0.25 })}
             aria-label="Zoom in"
           >

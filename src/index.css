@@ -3,19 +3,29 @@
 @tailwind utilities;
 
 :root {
-  --bg: #f3f6f4;
-  --panel: #ffffff;
-  --primary: #14532d;
-  --primary-soft: #dcfce7;
-  --hydro: #0369a1;
-  --hydro-soft: #e0f2fe;
-  --tech: #334155;
-  --tech-soft: #f1f5f9;
+  --bg-canvas: #f6f2e8;
+  --bg-card: #fdfbf6;
+  --border-soft: #ddd4c1;
+  --ink-primary: #232b24;
+  --ink-muted: #5c665b;
+  --primary: #264b34;
+  --primary-soft: #dce8d0;
+  --hydro: #1f7a8c;
+  --hydro-soft: #e4f2f5;
+  --bio: #3a7d44;
+  --bio-soft: #e8f3e8;
+  --tech: #c88a24;
+  --tech-soft: #fbf3e0;
   --hazard: #b45309;
-  --hazard-soft: #fef3c7;
-  --border: #cbd5e1;
-  --text: #0f172a;
-  --muted: #475569;
+  --hazard-soft: #f3e7d3;
+  --soil: #e3d9c4;
+  --river: #b8d5dc;
+  --blight: #c7c2b8;
+  --meadow: #dce8d0;
+  --lock-green: #2e9e5b;
+  --lock-gold: #e5a93c;
+  --ghost-blue: #2563eb;
+  --tip-gold: #d97706;
 }
 
 * {
@@ -30,8 +40,8 @@ body,
   padding: 0;
   width: 100%;
   min-height: 100%;
-  background: #e2e8e4;
-  color: var(--text);
+  background: #eae3d2;
+  color: var(--ink-primary);
   overflow-x: hidden;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
@@ -40,10 +50,12 @@ body,
   max-width: 480px;
   min-height: 100vh;
   margin: 0 auto;
-  background: var(--bg);
+  background: var(--bg-canvas);
   display: flex;
   flex-direction: column;
-  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 12px 36px rgba(35, 43, 36, 0.14);
+  border-left: 1px solid var(--border-soft);
+  border-right: 1px solid var(--border-soft);
   position: relative;
   overflow-x: hidden;
 }
@@ -52,17 +64,23 @@ body,
 .tour-spotlight {
   position: relative !important;
   z-index: 80 !important;
-  box-shadow: 0 0 0 4px #facc15, 0 0 24px rgba(250, 204, 21, 0.78) !important;
+  box-shadow: 0 0 0 4px #e5a93c, 0 0 24px rgba(229, 169, 60, 0.72) !important;
   border-radius: 8px;
 }
 
-/* Board radial backdrop */
+/* Board warm botanical linen backdrop */
 .board-surface {
-  background: radial-gradient(circle at 50% 45%, #f8fbf9 0%, #e6efe9 100%);
+  background: radial-gradient(circle at 50% 42%, #f8f5ec 0%, #ebe3d0 100%);
 }
 .board-surface.scout-mode {
-  box-shadow: inset 0 0 0 4px #ea580c;
-  background: radial-gradient(circle at 50% 45%, #fff7ed 0%, #ffedd5 100%);
+  box-shadow: inset 0 0 0 4px #c2410c;
+  background: radial-gradient(circle at 50% 42%, #fff4eb 0%, #fde6d2 100%);
+}
+
+/* Foundation sepia blueprint sketch treatment */
+.foundation-art {
+  opacity: 0.72;
+  filter: sepia(0.55) contrast(0.95);
 }
 
 /* Floating +VP maturation popup animation */

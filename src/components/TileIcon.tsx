@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { TileId } from '../contracts';
+import { AVAILABLE_TILE_ASSETS, tileAssetUrl } from '../utils/assetRegistry';
 
 interface TileIconProps {
   tid: TileId;
@@ -8,10 +10,36 @@ interface TileIconProps {
 }
 
 /**
- * Crisp scalable SVG tile illustrations for all 23 ECOTONE tiles
- * (Anchors, Commons, Scarce, and Basin Researched Innovations).
+ * Crisp scalable tile illustrations for all 23 ECOTONE tiles.
+ * Renders compressed watercolor-and-ink WebP art when registered, falling back
+ * automatically to inline SVG artwork if an asset is missing or fails to load.
  */
 export function TileIcon({ tid, size = 28, className = '', faded = false }: TileIconProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const useWebp = AVAILABLE_TILE_ASSETS.has(tid) && !imgFailed;
+
+  if (useWebp) {
+    return (
+      <img
+        src={tileAssetUrl(tid)}
+        alt=""
+        width={size}
+        height={size}
+        aria-hidden="true"
+        draggable={false}
+        onError={() => setImgFailed(true)}
+        className={`rounded-md object-cover ${className}`}
+        style={{
+          width: size,
+          height: size,
+          opacity: faded ? 0.65 : 1,
+          pointerEvents: 'none',
+          backgroundColor: '#F6F2E8',
+        }}
+      />
+    );
+  }
+
   return (
     <svg
       width={size}
