@@ -673,7 +673,7 @@ export default function App() {
         <div
           id="toast"
           role="status"
-          className="pointer-events-none fixed bottom-24 left-1/2 z-[100] max-w-[90%] -translate-x-1/2 rounded-xl bg-slate-900 px-3.5 py-2 text-center text-[11.5px] font-semibold leading-snug text-white shadow-lg"
+          className="pointer-events-none fixed bottom-24 left-1/2 z-[100] max-w-[90%] -translate-x-1/2 rounded-xl border border-[#DDD4C1]/30 bg-[#232B24] px-3.5 py-2 text-center text-[11.5px] font-semibold leading-snug text-[#FDFBF6] shadow-lg"
         >
           {toast}
         </div>

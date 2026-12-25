@@ -35,14 +35,14 @@ export function CoachBanner({
   return (
     <div
       id="coachBar"
-      className="flex items-start justify-between gap-2 border-b-[1.5px] border-yellow-400 bg-yellow-100 px-3 py-1.5 text-[11px] leading-snug text-yellow-950"
+      className="flex items-start justify-between gap-2 border-b border-[#DFB968] bg-eco-techSoft px-3 py-1.5 text-[11px] leading-snug text-[#5C3D0B]"
     >
       <div id="coachText">{text}</div>
       <button
         id="btnHideCoach"
         type="button"
         onClick={onHide}
-        className="shrink-0 rounded-full border border-yellow-500 bg-white px-2 py-0.5 text-[10px] font-bold text-yellow-900 hover:bg-yellow-50"
+        className="shrink-0 rounded-full border border-[#DFB968] bg-eco-surface px-2 py-0.5 text-[10px] font-bold text-[#5C3D0B] hover:bg-eco-bg"
       >
         Hide
       </button>

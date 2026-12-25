@@ -14,7 +14,7 @@ export function TutorBanner({ tip, hidden, kidsMode, onApply }: TutorBannerProps
   return (
     <div
       id="tutorCard"
-      className="flex items-center justify-between gap-2 border-y border-amber-300 bg-amber-50 px-3 py-1.5 text-[11px] leading-snug text-amber-950"
+      className="flex items-center justify-between gap-2 border-y border-[#DFB968] bg-eco-techSoft px-3 py-1.5 text-[11px] leading-snug text-[#5C3D0B]"
     >
       <div id="tutorCardText">
         <strong>{`${kidsMode ? 'Helper Tip' : 'Tutor Tip'} (+${tip.gain} ${ptUnit(kidsMode)}): `}</strong>
@@ -24,7 +24,7 @@ export function TutorBanner({ tip, hidden, kidsMode, onApply }: TutorBannerProps
         id="btnApplyTutor"
         type="button"
         onClick={onApply}
-        className="shrink-0 rounded-lg bg-amber-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-amber-700"
+        className="shrink-0 rounded-lg bg-[#D97706] px-2.5 py-1.5 text-[11px] font-extrabold text-[#FDFBF6] hover:bg-[#B45309]"
       >
         Stage Tip
       </button>

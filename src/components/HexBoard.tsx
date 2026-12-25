@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  MITIGATION_SET,
   TILES,
   type GameState,
   type HexKey,
@@ -7,7 +8,7 @@ import {
   type Pillar,
   type ViewportState,
 } from '../contracts';
-import { axialToPixel, flatTopHexPoints, keyOf } from '../engine/hex';
+import { axialToPixel, flatTopHexPoints, hexDist, keyOf, neighborsOf, parseKey } from '../engine/hex';
 import { legalHexesFor } from '../engine/locks';
 import {
   AVAILABLE_TERRAIN_ASSETS,
@@ -142,10 +143,107 @@ export function HexBoard({
     return map;
   }, [board.hexes, cx, cy, hexSize]);
 
+  const hexSet = useMemo(() => {
+    const s = new Set<HexKey>();
+    for (const [q, r] of board.hexes) s.add(keyOf(q, r));
+    return s;
+  }, [board.hexes]);
+
+  const maturedPlayerKeys = useMemo(() => {
+    const s = new Set<HexKey>();
+    for (const [k, pt] of Object.entries(board.grid)) {
+      if (TILES[pt.tid].rarity !== 'ANCHOR' && pt.remaining === 0) {
+        s.add(k);
+      }
+    }
+    return s;
+  }, [board.grid]);
+
+  const unbufferedHazardKeys = useMemo(() => {
+    const out = new Set<HexKey>();
+    const waters: [number, number][] = [];
+    const bioRemFungiKeys: HexKey[] = [];
+
+    for (const [k, pt] of Object.entries(board.grid)) {
+      if (pt.tid === 'HAZ-02') out.add(k);
+      if (pt.tid === 'TER-01' || pt.tid === 'TER-02') {
+        const [wq, wr] = parseKey(k);
+        waters.push([wq, wr]);
+      }
+      if (maturedPlayerKeys.has(k) && TILES[pt.tid].cancelsAdjHazard) {
+        bioRemFungiKeys.push(k);
+      }
+    }
+
+    const resB1CanceledHazards = new Set<HexKey>();
+    for (const fk of bioRemFungiKeys) {
+      const [fq, fr] = parseKey(fk);
+      const adjHaz = neighborsOf(fq, fr, hexSet).find(
+        ([, , nk]) => board.grid[nk]?.tid === 'HAZ-01' && !resB1CanceledHazards.has(nk),
+      );
+      if (adjHaz) resB1CanceledHazards.add(adjHaz[2]);
+    }
+
+    for (const [k, pt] of Object.entries(board.grid)) {
+      if (pt.tid !== 'HAZ-01' || resB1CanceledHazards.has(k)) continue;
+      const [q, r] = parseKey(k);
+      const buffered = neighborsOf(q, r, hexSet).some(([nq, nr, nk]) => {
+        if (!maturedPlayerKeys.has(nk)) return false;
+        if (!MITIGATION_SET.has(board.grid[nk].tid)) return false;
+        return waters.some((w) => hexDist([nq, nr], w) <= 1);
+      });
+      if (!buffered) out.add(k);
+    }
+
+    return out;
+  }, [board.grid, hexSet, maturedPlayerKeys]);
+
+  const clusterEdges = useMemo(() => {
+    const r = hexSize - 1.9;
+    const posDirs: readonly [number, number, number, number][] = [
+      [1, 0, 0, 1],
+      [0, 1, 1, 2],
+      [1, -1, 5, 0],
+    ];
+    const vertex = (x: number, y: number, i: number): [number, number] => {
+      const ang = (Math.PI / 180) * (60 * i);
+      return [x + r * Math.cos(ang), y + r * Math.sin(ang)];
+    };
+    const edges: { key: string; pillar: Pillar; x1: number; y1: number; x2: number; y2: number }[] = [];
+
+    for (const [q, rq] of board.hexes) {
+      const k = keyOf(q, rq);
+      if (!maturedPlayerKeys.has(k)) continue;
+      const tdA = TILES[board.grid[k].tid];
+      const c = centers[k];
+      if (!c) continue;
+
+      for (const [dq, dr, v1, v2] of posDirs) {
+        const nk = keyOf(q + dq, rq + dr);
+        if (!maturedPlayerKeys.has(nk)) continue;
+        const tdB = TILES[board.grid[nk].tid];
+        if (tdA.pillar !== tdB.pillar && !tdA.universalBridge && !tdB.universalBridge) continue;
+        const pil: Pillar = tdA.universalBridge && !tdB.universalBridge ? tdB.pillar : tdA.pillar;
+        const [ax, ay] = vertex(c.x, c.y, v1);
+        const [bx, by] = vertex(c.x, c.y, v2);
+        edges.push({
+          key: `${k}|${nk}`,
+          pillar: pil,
+          x1: ax + (bx - ax) * 0.12,
+          y1: ay + (by - ay) * 0.12,
+          x2: ax + (bx - ax) * 0.88,
+          y2: ay + (by - ay) * 0.88,
+        });
+      }
+    }
+    return edges;
+  }, [board.grid, board.hexes, centers, hexSize, maturedPlayerKeys]);
+
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!enableZoomPan) return;
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointersRef.current.size === 1) {
+      suppressClickRef.current = false;
       dragStateRef.current = {
         startX: e.clientX,
         startY: e.clientY,
@@ -241,6 +339,9 @@ export function HexBoard({
   const iconScale = (hexSize * 0.64) / 48;
   const labelSize = Math.max(6.2, Math.round(hexSize * 0.21));
   const useSoilTex = AVAILABLE_TERRAIN_ASSETS.has('soil');
+  const useMeadowTex = AVAILABLE_TERRAIN_ASSETS.has('meadow');
+  const useRiverTex = AVAILABLE_TERRAIN_ASSETS.has('river');
+  const useBlightTex = AVAILABLE_TERRAIN_ASSETS.has('blight');
 
   const renderLabelPill = (px: number, py: number, text: string, color: string, fSize = labelSize, yOffset = hexSize * 0.43) => {
     const pillW = Math.min(hexSize * 1.48, Math.max(hexSize * 0.72, text.length * fSize * 0.62 + 8));
@@ -390,12 +491,28 @@ export function HexBoard({
               );
             }
 
-            // Empty Terrain Hex (Layer 1 soil texture + Layer 2 legal ring)
+            // Empty Terrain Hex (Layer 1 soil/meadow texture + Layer 2 legal ring)
             if (!pt) {
+              const adjMatured = neighborsOf(q, r, hexSet).some(([, , nk]) => maturedPlayerKeys.has(nk));
+              const showMeadow = adjMatured && useMeadowTex && !failedTiles.has('terrain:meadow');
+              const showSoil = (!adjMatured || !showMeadow) && useSoilTex && !failedTiles.has('terrain:soil');
               return (
                 <g key={k} data-hex={k} role="button" aria-label={`Empty hex ${k}`} onClick={() => handleHexTap(k)}>
-                  <polygon points={pts} fill="#E3D9C4" />
-                  {useSoilTex && (
+                  <polygon points={pts} fill={adjMatured ? '#DCE8D0' : '#E3D9C4'} />
+                  {showMeadow && (
+                    <image
+                      href={terrainAssetUrl('meadow')}
+                      x={px - hexSize}
+                      y={py - hexSize}
+                      width={hexSize * 2}
+                      height={hexSize * 2}
+                      preserveAspectRatio="xMidYMid slice"
+                      clipPath={clipId}
+                      onError={() => markTileFailed('terrain:meadow')}
+                      style={{ pointerEvents: 'none', opacity: 0.92 }}
+                    />
+                  )}
+                  {showSoil && (
                     <image
                       href={terrainAssetUrl('soil')}
                       x={px - hexSize}
@@ -404,13 +521,14 @@ export function HexBoard({
                       height={hexSize * 2}
                       preserveAspectRatio="xMidYMid slice"
                       clipPath={clipId}
-                      style={{ pointerEvents: 'none', opacity: 0.92 }}
+                      onError={() => markTileFailed('terrain:soil')}
+                      style={{ pointerEvents: 'none', opacity: adjMatured ? 0.45 : 0.92 }}
                     />
                   )}
                   <polygon
                     points={pts}
                     fill={isLegal ? 'rgba(58, 125, 68, 0.22)' : 'transparent'}
-                    stroke={isLegal ? '#2E9E5B' : '#CFC5B0'}
+                    stroke={isLegal ? '#2E9E5B' : adjMatured ? '#B6C9A8' : '#CFC5B0'}
                     strokeWidth={isLegal ? 2.4 : 1.1}
                   />
                 </g>
@@ -420,15 +538,50 @@ export function HexBoard({
             // Placed Tile (Strict 3-Layer Hierarchy)
             const td = TILES[pt.tid];
             const isFoundation = pt.remaining > 0;
+            const isRiver = pt.tid === 'TER-01' || pt.tid === 'TER-02';
+            const isBlight = pt.tid === 'HAZ-02';
+            const isUnbufferedHazard = unbufferedHazardKeys.has(k);
             const hasWebp = AVAILABLE_TILE_ASSETS.has(pt.tid) && !failedTiles.has(pt.tid);
-            const stroke = isLegal && pt.tid === 'HAZ-02' ? '#2E9E5B' : PILLAR_STROKE[td.pillar];
+            const stroke = isLegal && isBlight ? '#2E9E5B' : PILLAR_STROKE[td.pillar];
             const dash = PILLAR_DASH[td.pillar];
-            const baseFill = pt.tid === 'HAZ-01' ? '#C7C2B8' : PILLAR_FILL[td.pillar];
+            const baseFill = isRiver
+              ? '#B8D5DC'
+              : isBlight || pt.tid === 'HAZ-01'
+                ? '#C7C2B8'
+                : hasWebp
+                  ? '#F6F2E8'
+                  : PILLAR_FILL[td.pillar];
 
             return (
               <g key={k} data-hex={k} role="button" aria-label={`${td.name} at ${k}`} onClick={() => handleHexTap(k)}>
                 {/* Layer 1: Illustrated Art (Hex-Masked WebP or SVG fallback) */}
-                <polygon points={pts} fill={hasWebp ? '#F6F2E8' : baseFill} />
+                <polygon points={pts} fill={baseFill} />
+                {isRiver && useRiverTex && !failedTiles.has('terrain:river') && (
+                  <image
+                    href={terrainAssetUrl('river')}
+                    x={px - hexSize}
+                    y={py - hexSize}
+                    width={hexSize * 2}
+                    height={hexSize * 2}
+                    preserveAspectRatio="xMidYMid slice"
+                    clipPath={clipId}
+                    onError={() => markTileFailed('terrain:river')}
+                    style={{ pointerEvents: 'none', opacity: 0.9 }}
+                  />
+                )}
+                {isBlight && useBlightTex && !failedTiles.has('terrain:blight') && (
+                  <image
+                    href={terrainAssetUrl('blight')}
+                    x={px - hexSize}
+                    y={py - hexSize}
+                    width={hexSize * 2}
+                    height={hexSize * 2}
+                    preserveAspectRatio="xMidYMid slice"
+                    clipPath={clipId}
+                    onError={() => markTileFailed('terrain:blight')}
+                    style={{ pointerEvents: 'none', opacity: 0.9 }}
+                  />
+                )}
                 {hasWebp ? (
                   <image
                     href={tileAssetUrl(pt.tid)}
@@ -465,10 +618,22 @@ export function HexBoard({
                   points={pts}
                   fill="none"
                   stroke={stroke}
-                  strokeWidth={isLegal && pt.tid === 'HAZ-02' ? 3.2 : isFoundation ? 2 : 2.5}
+                  strokeWidth={isLegal && isBlight ? 3.2 : isFoundation ? 2 : 2.5}
                   strokeDasharray={dash}
                   style={{ pointerEvents: 'none' }}
                 />
+                {isUnbufferedHazard && (
+                  <polygon
+                    points={flatTopHexPoints(px, py, hexSize - 0.5)}
+                    fill="none"
+                    stroke="#B45309"
+                    strokeWidth={2}
+                    strokeDasharray="4 3"
+                    opacity={0.92}
+                    data-overlay="hazard-halo"
+                    style={{ pointerEvents: 'none' }}
+                  />
+                )}
                 {td.pillar === 'H' && (
                   <circle cx={px} cy={py - hexSize * 0.72} r={Math.max(2, hexSize * 0.08)} fill="#1F7A8C" style={{ pointerEvents: 'none' }} />
                 )}
@@ -521,6 +686,32 @@ export function HexBoard({
               </g>
             );
           })}
+
+          {/* Layer 2: Adjacent same-pillar cluster connecting edge glow */}
+          {clusterEdges.map((e) => (
+            <g key={e.key} data-cluster-edge={e.pillar} style={{ pointerEvents: 'none' }}>
+              <line
+                x1={e.x1}
+                y1={e.y1}
+                x2={e.x2}
+                y2={e.y2}
+                stroke={PILLAR_STROKE[e.pillar]}
+                strokeWidth={5}
+                strokeOpacity={0.34}
+                strokeLinecap="round"
+              />
+              <line
+                x1={e.x1}
+                y1={e.y1}
+                x2={e.x2}
+                y2={e.y2}
+                stroke={PILLAR_FILL[e.pillar]}
+                strokeWidth={1.8}
+                strokeOpacity={0.95}
+                strokeLinecap="round"
+              />
+            </g>
+          ))}
 
           {/* Layer 3: Partner Ghost (#2563EB), Tutor TIP (#D97706), and Your Staged Move */}
           {!state.scout && state.partnerGhost && centers[state.partnerGhost.k] && (

@@ -20,14 +20,14 @@ export function ContractsModal({ open, state, onSignContract, onClose }: Contrac
     : null;
 
   return (
-    <div id="contractsModal" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3">
-      <div className="max-h-[88vh] w-full max-w-[440px] overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl">
-        <div className="mb-2 flex items-center justify-between border-b-2 border-emerald-700 pb-2">
+    <div id="contractsModal" className="fixed inset-0 z-50 flex items-center justify-center bg-[#232B24]/60 p-3">
+      <div className="max-h-[88vh] w-full max-w-[440px] overflow-y-auto rounded-2xl border border-eco-border bg-eco-surface p-4 shadow-2xl">
+        <div className="mb-2 flex items-center justify-between border-b-2 border-eco-primary pb-2">
           <div>
-            <h2 className="m-0 text-[16px] font-extrabold text-emerald-900">
+            <h2 className="m-0 text-[16px] font-extrabold text-eco-primary">
               Strings-Attached Contracts
             </h2>
-            <p className="m-0 text-[10.5px] text-slate-600">
+            <p className="m-0 text-[10.5px] text-eco-muted">
               Max 1 active. Upfront {unit} paid now; miss the deadline for VP penalty + 2t Grant Freeze.
             </p>
           </div>
@@ -35,14 +35,14 @@ export function ContractsModal({ open, state, onSignContract, onClose }: Contrac
             id="btnCloseContracts"
             type="button"
             onClick={onClose}
-            className="h-7 w-7 shrink-0 rounded-full bg-slate-100 font-extrabold text-slate-800 hover:bg-slate-200"
+            className="h-7 w-7 shrink-0 rounded-full border border-eco-border bg-eco-bg font-extrabold text-eco-ink hover:bg-eco-soil/50"
           >
             ×
           </button>
         </div>
 
         {frozen && (
-          <div className="mb-2.5 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-[11.5px] font-bold text-red-900">
+          <div className="mb-2.5 rounded-lg border border-[#D9A77A] bg-eco-hazardSoft px-3 py-2 text-[11.5px] font-bold text-[#8A3B08]">
             {`Grant Freeze active through Turn ${c.freezeUntilA} — cannot claim grants or sign new contracts yet.`}
           </div>
         )}
@@ -50,29 +50,29 @@ export function ContractsModal({ open, state, onSignContract, onClose }: Contrac
         {c.activeA && activeDef && activeProg && (
           <div
             id="activeContractCard"
-            className="mb-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-[11.5px]"
+            className="mb-3 rounded-xl border-2 border-[#DFB968] bg-eco-techSoft p-3 text-[11.5px]"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-extrabold text-amber-950">{`ACTIVE: ${activeDef.name}`}</span>
-              <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-950 tabular-nums">
+              <span className="font-extrabold text-[#5C3D0B]">{`ACTIVE: ${activeDef.name}`}</span>
+              <span className="rounded-full bg-[#F1DBA6] px-2 py-0.5 text-[10px] font-extrabold text-[#5C3D0B] tabular-nums">
                 {`${Math.max(0, c.activeA.deadlineTurn - state.turn + 1)}t left (by T${c.activeA.deadlineTurn})`}
               </span>
             </div>
-            <div className="mt-1 text-slate-800">{activeDef.desc}</div>
+            <div className="mt-1 text-eco-ink">{activeDef.desc}</div>
             <div className="mt-1.5 flex items-center justify-between text-[10.5px] font-bold">
-              <span className={activeProg.met ? 'text-green-700' : 'text-amber-800'}>
+              <span className={activeProg.met ? 'text-eco-primary' : 'text-[#8A3B08]'}>
                 {`Progress: ${activeProg.progressText}${activeProg.met ? ' ✓ Ready!' : ''}`}
               </span>
               <span>
-                <span className="text-green-700">{`+${activeDef.passVP} VP`}</span>
+                <span className="text-eco-bio">{`+${activeDef.passVP} VP`}</span>
                 {' / '}
-                <span className="text-red-700">{`−${activeDef.failVP} VP`}</span>
+                <span className="text-eco-hazard">{`−${activeDef.failVP} VP`}</span>
               </span>
             </div>
           </div>
         )}
 
-        <h3 className="mb-1.5 text-[11px] font-extrabold uppercase tracking-wide text-slate-600">
+        <h3 className="mb-1.5 text-[11px] font-extrabold uppercase tracking-wide text-eco-muted">
           {`Available Contracts (${c.available.length})`}
         </h3>
         <div className="flex flex-col gap-2">
@@ -80,22 +80,22 @@ export function ContractsModal({ open, state, onSignContract, onClose }: Contrac
             const def = CONTRACTS_V2[cid];
             const check = canSignContract(c, 'A', cid, state.turn);
             return (
-              <div key={cid} className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px]">
+              <div key={cid} className="rounded-xl border border-eco-border bg-eco-bg p-2.5 text-[11px]">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="font-extrabold text-slate-900">{`${def.id} ${def.name}`}</div>
-                    <div className="mt-0.5 text-slate-700">{def.desc}</div>
+                    <div className="font-extrabold text-eco-ink">{`${def.id} ${def.name}`}</div>
+                    <div className="mt-0.5 text-eco-muted">{def.desc}</div>
                     <div className="mt-1 flex flex-wrap gap-1.5 text-[9.5px] font-bold">
-                      <span className="rounded bg-sky-100 px-1.5 py-0.5 text-sky-900">
+                      <span className="rounded bg-eco-hydroSoft px-1.5 py-0.5 text-[#145360]">
                         {`+${def.upfrontCr} ${unit} upfront`}
                       </span>
-                      <span className="rounded bg-slate-200 px-1.5 py-0.5 text-slate-800">
+                      <span className="rounded bg-[#EAE3D2] px-1.5 py-0.5 text-eco-ink">
                         {`${def.deadlineTurns}t deadline`}
                       </span>
-                      <span className="rounded bg-green-100 px-1.5 py-0.5 text-green-800">
+                      <span className="rounded bg-eco-bioSoft px-1.5 py-0.5 text-eco-primary">
                         {`Pass +${def.passVP} VP`}
                       </span>
-                      <span className="rounded bg-red-100 px-1.5 py-0.5 text-red-800">
+                      <span className="rounded bg-eco-hazardSoft px-1.5 py-0.5 text-[#8A3B08]">
                         {`Fail −${def.failVP} VP`}
                       </span>
                     </div>
@@ -107,8 +107,8 @@ export function ContractsModal({ open, state, onSignContract, onClose }: Contrac
                     onClick={() => onSignContract(cid)}
                     className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold ${
                       check.ok && !state.over
-                        ? 'bg-emerald-700 text-white hover:bg-emerald-800'
-                        : 'cursor-not-allowed bg-slate-200 text-slate-400'
+                        ? 'bg-eco-primary text-[#FDFBF6] hover:bg-[#1E3D29]'
+                        : 'cursor-not-allowed bg-[#EAE3D2] text-eco-muted/70'
                     }`}
                   >
                     {check.ok ? `Sign (+${def.upfrontCr} ${unit})` : 'Unavailable'}
@@ -118,15 +118,15 @@ export function ContractsModal({ open, state, onSignContract, onClose }: Contrac
             );
           })}
           {c.available.length === 0 && (
-            <div className="rounded-lg border border-slate-200 p-3 text-center text-[11px] text-slate-500">
+            <div className="rounded-lg border border-eco-border p-3 text-center text-[11px] text-eco-muted">
               All contracts have been signed.
             </div>
           )}
         </div>
 
         {c.historyA.length > 0 && (
-          <div className="mt-3 border-t border-slate-200 pt-2">
-            <h3 className="mb-1 text-[10.5px] font-extrabold uppercase tracking-wide text-slate-600">
+          <div className="mt-3 border-t border-eco-border pt-2">
+            <h3 className="mb-1 text-[10.5px] font-extrabold uppercase tracking-wide text-eco-muted">
               Contract History
             </h3>
             <div className="flex flex-col gap-1">
@@ -134,7 +134,7 @@ export function ContractsModal({ open, state, onSignContract, onClose }: Contrac
                 <div
                   key={`${h.id}-${i}`}
                   className={`flex items-center justify-between rounded-md px-2 py-1 text-[10.5px] font-bold ${
-                    h.passed ? 'bg-green-50 text-green-900' : 'bg-red-50 text-red-900'
+                    h.passed ? 'bg-eco-bioSoft text-eco-primary' : 'bg-eco-hazardSoft text-[#8A3B08]'
                   }`}
                 >
                   <span>{`${CONTRACTS_V2[h.id].name} (T${h.turn})`}</span>

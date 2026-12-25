@@ -58,11 +58,11 @@ export function TutorialBanner({ tutorial, kidsMode, onExit, onNext }: TutorialB
   return (
     <section
       id="tutBar"
-      className="flex flex-col gap-1.5 border-b-2 border-blue-600 bg-blue-50 px-3 py-2 text-[12px] text-blue-950"
+      className="flex flex-col gap-1.5 border-b-2 border-eco-hydro bg-eco-hydroSoft px-3 py-2 text-[12px] text-[#143D47]"
     >
       <div className="flex items-center justify-between font-extrabold">
         <span id="tutTitle">{title}</span>
-        <span id="tutStepPill" className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] text-white">
+        <span id="tutStepPill" className="rounded-full bg-eco-hydro px-2 py-0.5 text-[10px] text-[#FDFBF6]">
           STEP {tutorial.step}/3
         </span>
       </div>
@@ -74,7 +74,7 @@ export function TutorialBanner({ tutorial, kidsMode, onExit, onNext }: TutorialB
           id="btnTutExit"
           type="button"
           onClick={onExit}
-          className="rounded-full border border-blue-300 bg-white px-2.5 py-0.5 text-[10px] font-bold text-blue-800 hover:bg-blue-100"
+          className="rounded-full border border-[#8FC0CB] bg-eco-surface px-2.5 py-0.5 text-[10px] font-bold text-[#145360] hover:bg-eco-bg"
         >
           Exit Tutorial
         </button>
@@ -83,7 +83,7 @@ export function TutorialBanner({ tutorial, kidsMode, onExit, onNext }: TutorialB
             id="btnTutNext"
             type="button"
             onClick={onNext}
-            className="rounded-lg bg-green-600 px-3 py-1.5 text-[11.5px] font-extrabold text-white hover:bg-green-700"
+            className="rounded-lg bg-eco-primary px-3 py-1.5 text-[11.5px] font-extrabold text-[#FDFBF6] hover:bg-[#1E3D29]"
           >
             {nextText}
           </button>

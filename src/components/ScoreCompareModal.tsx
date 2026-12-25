@@ -54,8 +54,8 @@ export function ScoreCompareModal({ open, state, onClose }: ScoreCompareModalPro
   const isDaily = state.mode === 'daily';
 
   return (
-    <div id="scoreCompareModal" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-      <div className="max-h-[86vh] w-full max-w-[440px] overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl">
+    <div id="scoreCompareModal" className="fixed inset-0 z-50 flex items-center justify-center bg-[#232B24]/60 p-4">
+      <div className="max-h-[86vh] w-full max-w-[440px] overflow-y-auto rounded-2xl border border-eco-border bg-eco-surface p-4 shadow-2xl">
         <div className="mb-2.5 flex items-center justify-between border-b-2 border-eco-primary pb-2">
           <h2 className="m-0 text-[16px] font-extrabold text-eco-primary">
             {isDaily ? 'Live Score Breakdown — Daily Solo' : 'Live Score Comparison — You vs. Rival'}
@@ -64,14 +64,14 @@ export function ScoreCompareModal({ open, state, onClose }: ScoreCompareModalPro
             id="btnCloseModal"
             type="button"
             onClick={onClose}
-            className="h-7 w-7 rounded-full bg-slate-100 font-extrabold text-slate-800 hover:bg-slate-200"
+            className="h-7 w-7 rounded-full border border-eco-border bg-eco-bg font-extrabold text-eco-ink hover:bg-eco-soil/50"
           >
             ×
           </button>
         </div>
 
         {!isDaily && b.total > a.total && (
-          <div className="mb-2.5 rounded-lg border-[1.5px] border-orange-300 bg-orange-50 px-3 py-2 text-[12px] text-orange-950">
+          <div className="mb-2.5 rounded-lg border-[1.5px] border-[#D9A77A] bg-eco-hazardSoft px-3 py-2 text-[12px] text-[#8A3B08]">
             <strong>{`Why Rival is ahead (+${b.total - a.total} VP): `}</strong>
             {`They lead in ${diffs[0].name} (+${Math.max(1, diffs[0].gap)} VP).`}
             <br />
@@ -80,31 +80,31 @@ export function ScoreCompareModal({ open, state, onClose }: ScoreCompareModalPro
           </div>
         )}
         {!isDaily && a.total > b.total && (
-          <div className="mb-2.5 rounded-lg border-[1.5px] border-green-300 bg-green-50 px-3 py-2 text-[12px] text-eco-primary">
+          <div className="mb-2.5 rounded-lg border-[1.5px] border-[#96C09A] bg-eco-bioSoft px-3 py-2 text-[12px] text-eco-primary">
             <strong>{`You’re winning by +${a.total - b.total} VP! `}</strong>
             Keep your 3 bars even and watch pending penalties below.
           </div>
         )}
         {!isDaily && a.total === b.total && (
-          <div className="mb-2.5 rounded-lg border-[1.5px] border-blue-300 bg-blue-50 px-3 py-2 text-[12px] text-blue-950">
+          <div className="mb-2.5 rounded-lg border-[1.5px] border-[#8FC0CB] bg-eco-hydroSoft px-3 py-2 text-[12px] text-[#145360]">
             <strong>{`Dead even (${a.total} vs ${b.total} VP)! `}</strong>
             Tap the Tutor button to find the highest-point move this turn.
           </div>
         )}
 
-        <table className="my-2 w-full border-collapse text-[12px]">
+        <table className="my-2 w-full border-collapse text-[12px] text-eco-ink">
           <thead>
-            <tr className="bg-eco-primary text-white">
+            <tr className="bg-eco-primary text-[#FDFBF6]">
               <th className="px-2 py-1.5 text-left">Score Source</th>
               <th className="px-2 py-1.5 text-right">You</th>
               {!isDaily && <th className="px-2 py-1.5 text-right">Rival</th>}
             </tr>
           </thead>
           <tbody>
-            <tr className="border-b border-slate-200">
+            <tr className="border-b border-eco-border">
               <td className="px-2 py-1.5">
                 <strong>Placed Tiles</strong>
-                <div className="text-[10px] text-slate-500">
+                <div className="text-[10px] text-eco-muted">
                   {isDaily
                     ? `W/N/T: ${a.sH}/${a.sB}/${a.sT}`
                     : `W/N/T: ${a.sH}/${a.sB}/${a.sT} vs ${b.sH}/${b.sB}/${b.sT}`}
@@ -113,26 +113,26 @@ export function ScoreCompareModal({ open, state, onClose }: ScoreCompareModalPro
               <td className="px-2 py-1.5 text-right tabular-nums">{`+${a.dBase}`}</td>
               {!isDaily && <td className="px-2 py-1.5 text-right tabular-nums">{`+${b.dBase}`}</td>}
             </tr>
-            <tr className="border-b border-slate-200">
+            <tr className="border-b border-eco-border">
               <td className="px-2 py-1.5">
                 <strong>Matching Clusters</strong>
-                <div className="text-[10px] text-slate-500">2=+1, 3=+3, 4=+6, 5=+10, 6+=+15</div>
+                <div className="text-[10px] text-eco-muted">2=+1, 3=+3, 4=+6, 5=+10, 6+=+15</div>
               </td>
               <td className="px-2 py-1.5 text-right tabular-nums">{`+${a.dCluster}`}</td>
               {!isDaily && <td className="px-2 py-1.5 text-right tabular-nums">{`+${b.dCluster}`}</td>}
             </tr>
-            <tr className="border-b border-slate-200">
+            <tr className="border-b border-eco-border">
               <td className="px-2 py-1.5">
                 <strong>Solved Locks</strong>
-                <div className="text-[10px] text-slate-500">Dark Lock hex bonuses</div>
+                <div className="text-[10px] text-eco-muted">Dark Lock hex bonuses</div>
               </td>
               <td className="px-2 py-1.5 text-right tabular-nums">{`+${a.dLocks}`}</td>
               {!isDaily && <td className="px-2 py-1.5 text-right tabular-nums">{`+${b.dLocks}`}</td>}
             </tr>
-            <tr className="border-b border-slate-200">
+            <tr className="border-b border-eco-border">
               <td className="px-2 py-1.5">
                 <strong>3-Bar Balance (1.5× min)</strong>
-                <div className="text-[10px] text-slate-500">
+                <div className="text-[10px] text-eco-muted">
                   {`Lowest bar: ${Math.min(a.sH, a.sB, a.sT)}`}
                   {!isDaily ? ` vs ${Math.min(b.sH, b.sB, b.sT)}` : ''}
                 </div>
@@ -141,7 +141,7 @@ export function ScoreCompareModal({ open, state, onClose }: ScoreCompareModalPro
               {!isDaily && <td className="px-2 py-1.5 text-right tabular-nums">{`+${b.dBalance}`}</td>}
             </tr>
             {state.tier !== 'site' && (
-              <tr className="border-b border-slate-200">
+              <tr className="border-b border-eco-border">
                 <td className="px-2 py-1.5">
                   <strong>Public Grants</strong>
                 </td>
@@ -150,7 +150,7 @@ export function ScoreCompareModal({ open, state, onClose }: ScoreCompareModalPro
               </tr>
             )}
             {state.tier === 'basin' && (
-              <tr className="border-b border-slate-200">
+              <tr className="border-b border-eco-border">
                 <td className="px-2 py-1.5">
                   <strong>Contracts (Net)</strong>
                 </td>
@@ -162,19 +162,19 @@ export function ScoreCompareModal({ open, state, onClose }: ScoreCompareModalPro
                 </td>
               </tr>
             )}
-            <tr className="border-b border-slate-200 bg-slate-50 font-extrabold">
+            <tr className="border-b border-eco-border bg-eco-bg font-extrabold">
               <td className="px-2 py-1.5">LIVE SCORE</td>
               <td className="px-2 py-1.5 text-right tabular-nums">{a.total}</td>
               {!isDaily && <td className="px-2 py-1.5 text-right tabular-nums">{b.total}</td>}
             </tr>
-            <tr className="bg-orange-50">
+            <tr className="bg-eco-hazardSoft">
               <td className="px-2 py-1.5">
                 <strong>Pending End-Game Penalties</strong>
-                <div className="text-[10px] text-orange-800">Unbuffered Factories, Blight, Unfilled Locks</div>
+                <div className="text-[10px] text-[#8A3B08]">Unbuffered Factories, Blight, Unfilled Locks</div>
               </td>
-              <td className="px-2 py-1.5 text-right font-bold text-red-600 tabular-nums">{`−${estA.pHazard}`}</td>
+              <td className="px-2 py-1.5 text-right font-bold text-eco-hazard tabular-nums">{`−${estA.pHazard}`}</td>
               {!isDaily && (
-                <td className="px-2 py-1.5 text-right font-bold text-red-600 tabular-nums">{`−${estB.pHazard}`}</td>
+                <td className="px-2 py-1.5 text-right font-bold text-eco-hazard tabular-nums">{`−${estB.pHazard}`}</td>
               )}
             </tr>
           </tbody>

@@ -3,11 +3,20 @@ import type { TileId } from '../contracts';
 export type TerrainType = 'soil' | 'river' | 'blight' | 'meadow';
 export type MedalSlug = 'bronze' | 'silver' | 'gold';
 
-// Phase 1 style-test registry (expanded to all 23 tiles + 4 terrain + hero + medals in Phase 2)
+// Branch B partial Phase 2 registry (12 generated tiles + soil; 18 assets pending quota reset)
 export const AVAILABLE_TILE_ASSETS: ReadonlySet<TileId> = new Set<TileId>([
+  'TER-01',
+  'TER-02',
+  'TER-03',
+  'HAZ-01',
+  'HAZ-02',
   'COM-H1',
+  'COM-H2',
   'COM-B1',
   'COM-T1',
+  'COM-T2',
+  'SCA-H2',
+  'SCA-B1',
 ]);
 
 export const AVAILABLE_TERRAIN_ASSETS: ReadonlySet<TerrainType> = new Set<TerrainType>([
