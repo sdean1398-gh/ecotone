@@ -1,0 +1,94 @@
+import type { TutorialState } from '../contracts';
+
+interface TutorialBannerProps {
+  tutorial: TutorialState;
+  kidsMode: boolean;
+  onExit: () => void;
+  onNext: () => void;
+}
+
+export function TutorialBanner({ tutorial, kidsMode, onExit, onNext }: TutorialBannerProps) {
+  if (!tutorial.active) return null;
+
+  let title = '';
+  let body = '';
+  let nextText = '';
+
+  if (tutorial.step === 1) {
+    title = kidsMode
+      ? 'Lesson 1: Clean Dirty Water (Bonus Spot)'
+      : 'Lesson 1: Stop Pollution (Solve a Lock)';
+    if (!tutorial.completedStep) {
+      body = kidsMode
+        ? 'The dark Clean Water spot sits between a Factory and a River. Tap Marsh below to snap it in, then press GO! NEXT TURN!'
+        : 'The dark Filter Runoff hex sits between a Factory and a River. Tap Wetland below to snap it in, then press LOCK IN TURN!';
+    } else {
+      body =
+        'Awesome! (+10 VP!) Your Wetland scored +4 Tile and +6 Runoff Lock Bonus, AND stopped the Factory’s −4 penalty!';
+      nextText = 'Next Lesson: Heal Soil →';
+    }
+  } else if (tutorial.step === 2) {
+    title = kidsMode
+      ? 'Lesson 2: Heal Dry Dirt & Color Groups'
+      : 'Lesson 2: Heal Blight & Group Colors';
+    if (!tutorial.completedStep) {
+      body = kidsMode
+        ? 'Cracked orange Dry Dirt costs −2 pts at game end. Tap Wild Grass below, tap ON TOP of Dry Dirt to heal it, then press GO! NEXT TURN!'
+        : 'Cracked orange Blight costs −2 pts at game end. Tap Meadow below, tap directly ON TOP of Blight to heal it, then press LOCK IN TURN!';
+    } else {
+      body =
+        'Healed! Remember: 2 or more touching same-color tiles form a Cluster (2=+1, 3=+3, 4=+6, 5=+10, 6+=+15 max)!';
+      nextText = 'Next Lesson: 3-Bar Balance →';
+    }
+  } else {
+    title = kidsMode
+      ? 'Lesson 3: Grow All 3 Bars & Robot Buddy'
+      : 'Lesson 3: Balance All 3 Bars & Teammate Ghost';
+    if (!tutorial.completedStep) {
+      body = kidsMode
+        ? 'Your Tech bar is 0 (Even Bonus +0), and your Robot Buddy (blue dashed hex) is placing a Pond. Tap Checker or Bricks below, place it beside the Factory or River, then press GO! NEXT TURN!'
+        : 'Notice your Tech bar is 0 (so Balance Bonus is +0), and your Teammate Bot (blue dashed hex) is placing a Pond. Tap Sensors or Pavers below, place it beside the Factory or River, then press LOCK IN TURN!';
+    } else {
+      body =
+        'You’ve got it! Raising your lowest bar (Tech) unlocked your 1.5× Balance Bonus, and your partner placed a Pond with you!';
+      nextText = 'Play Full Site Match →';
+    }
+  }
+
+  return (
+    <section
+      id="tutBar"
+      className="flex flex-col gap-1.5 border-b-2 border-blue-600 bg-blue-50 px-3 py-2 text-[12px] text-blue-950"
+    >
+      <div className="flex items-center justify-between font-extrabold">
+        <span id="tutTitle">{title}</span>
+        <span id="tutStepPill" className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] text-white">
+          STEP {tutorial.step}/3
+        </span>
+      </div>
+      <div id="tutBody" className="leading-snug">
+        {body}
+      </div>
+      <div className="mt-0.5 flex items-center justify-between">
+        <button
+          id="btnTutExit"
+          type="button"
+          onClick={onExit}
+          className="rounded-full border border-blue-300 bg-white px-2.5 py-0.5 text-[10px] font-bold text-blue-800 hover:bg-blue-100"
+        >
+          Exit Tutorial
+        </button>
+        {tutorial.completedStep && (
+          <button
+            id="btnTutNext"
+            type="button"
+            onClick={onNext}
+            className="rounded-lg bg-green-600 px-3 py-1.5 text-[11.5px] font-extrabold text-white hover:bg-green-700"
+          >
+            {nextText}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

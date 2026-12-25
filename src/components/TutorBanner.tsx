@@ -1,0 +1,33 @@
+import type { TutorTip } from '../contracts';
+import { ptUnit } from '../utils/labels';
+
+interface TutorBannerProps {
+  tip: TutorTip | null;
+  hidden: boolean;
+  kidsMode: boolean;
+  onApply: () => void;
+}
+
+export function TutorBanner({ tip, hidden, kidsMode, onApply }: TutorBannerProps) {
+  if (!tip || hidden) return null;
+
+  return (
+    <div
+      id="tutorCard"
+      className="flex items-center justify-between gap-2 border-y border-amber-300 bg-amber-50 px-3 py-1.5 text-[11px] leading-snug text-amber-950"
+    >
+      <div id="tutorCardText">
+        <strong>{`${kidsMode ? 'Helper Tip' : 'Tutor Tip'} (+${tip.gain} ${ptUnit(kidsMode)}): `}</strong>
+        {tip.reason}
+      </div>
+      <button
+        id="btnApplyTutor"
+        type="button"
+        onClick={onApply}
+        className="shrink-0 rounded-lg bg-amber-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-amber-700"
+      >
+        Stage Tip
+      </button>
+    </div>
+  );
+}
