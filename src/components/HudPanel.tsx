@@ -2,6 +2,7 @@ import {
   CONTRACTS_V2,
   MODE_CONFIG,
   RESEARCH_NODE_ORDER,
+  RESEARCH_NODES,
   type GameState,
   type GrantDef,
   type ScoreBreakdown,
@@ -37,7 +38,7 @@ export function HudPanel({
     escrowed += state.partnerGhost.cost;
   }
   if (state.research?.stagedA) {
-    escrowed += state.research.stagedA.endsWith('2') ? 7 : state.research.stagedA.endsWith('1') ? 10 : 6;
+    escrowed += RESEARCH_NODES[state.research.stagedA].costPerTurn;
   }
 
   const maxP = Math.max(12, scoreA.sH, scoreA.sB, scoreA.sT);

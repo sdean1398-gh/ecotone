@@ -92,12 +92,12 @@ export function TopBar({
       </div>
 
       {/* Row 2: Mode pills */}
-      <div className="mt-1.5 flex items-center gap-1 rounded-full bg-white/15 p-0.5">
+      <div className="mt-1.5 flex items-center gap-0.5 rounded-full bg-white/15 p-0.5">
         <button
           id="btnModeSite"
           type="button"
           onClick={() => onModeChange('site')}
-          className={`flex-1 rounded-full px-2 py-1 text-[11px] font-bold transition-colors ${
+          className={`flex-1 whitespace-nowrap rounded-full px-1.5 py-1 text-[10px] font-bold transition-colors ${
             mode === 'site' ? 'bg-white text-eco-primary shadow-sm' : 'text-white/90 hover:bg-white/10'
           }`}
         >
@@ -107,18 +107,18 @@ export function TopBar({
           id="btnModeWater"
           type="button"
           onClick={() => onModeChange('watershed')}
-          className={`flex-1 rounded-full px-2 py-1 text-[11px] font-bold transition-colors ${
+          className={`flex-1 whitespace-nowrap rounded-full px-1.5 py-1 text-[10px] font-bold transition-colors ${
             mode === 'watershed' ? 'bg-white text-eco-primary shadow-sm' : 'text-white/90 hover:bg-white/10'
           }`}
         >
-          Watershed (37)
+          Water (37)
         </button>
         {showDaily && (
           <button
             id="btnModeDaily"
             type="button"
             onClick={() => onModeChange('daily')}
-            className={`flex-1 rounded-full px-2 py-1 text-[11px] font-bold transition-colors ${
+            className={`flex-1 whitespace-nowrap rounded-full px-1.5 py-1 text-[10px] font-bold transition-colors ${
               mode === 'daily' ? 'bg-white text-eco-primary shadow-sm' : 'text-white/90 hover:bg-white/10'
             }`}
           >
@@ -130,7 +130,7 @@ export function TopBar({
             id="btnModeBasin"
             type="button"
             onClick={() => onModeChange('basin')}
-            className={`flex-1 rounded-full px-2 py-1 text-[11px] font-bold transition-colors ${
+            className={`flex-1 whitespace-nowrap rounded-full px-1.5 py-1 text-[10px] font-bold transition-colors ${
               mode === 'basin' ? 'bg-white text-eco-primary shadow-sm' : 'text-white/90 hover:bg-white/10'
             }`}
           >

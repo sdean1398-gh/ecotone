@@ -350,9 +350,13 @@ export function resolveTurn(prev: GameState): { state: GameState; events: Resolv
       rng,
     );
     let r1Spend = 0;
+    const r1BuiltRes: TileId[] = [];
     if (r1Act) {
       exclB.add(r1Act.k);
-      if (r1Act.type === 'BUY') r1Spend = r1Act.cost;
+      if (r1Act.type === 'BUY') {
+        r1Spend = r1Act.cost;
+        if (TILES[r1Act.tid].rarity === 'RES') r1BuiltRes.push(r1Act.tid);
+      }
     }
     r2Act = pickRivalMove(
       {
@@ -367,6 +371,7 @@ export function resolveTurn(prev: GameState): { state: GameState; events: Resolv
         research: next.research,
         team: 'B',
         activeContract: next.contracts?.activeB ?? null,
+        extraBuiltRes: r1BuiltRes,
       },
       next.rivalDiff,
       rng,

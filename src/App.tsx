@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CONTRACTS_V2,
   DIFF_LABELS,
   PILLAR_NAME,
   RESEARCH_NODE_ORDER,
+  RESEARCH_NODES,
   TILES,
+  type ContractId,
   type GameMode,
   type GameState,
   type GrantDef,
   type HexKey,
   type MaturationPopup,
+  type ResearchNodeId,
   type RivalDifficulty,
   type TeamId,
   type TileId,
@@ -16,7 +20,14 @@ import {
   type WindowGameSnapshot,
 } from './contracts';
 import { computePartnerGhost, computeTutorTip } from './engine/ai';
-import { computeStagedPreview, createNewGame, createTutorialGame, resolveTurn } from './engine/gameReducer';
+import { canSignContract, cloneContractsState, signContract } from './engine/contractsEngine';
+import {
+  computeStagedPreview,
+  createNewGame,
+  createTutorialGame,
+  resolveTurn,
+  stageResearchNode,
+} from './engine/gameReducer';
 import { isTileLegalForLock, legalHexesFor } from './engine/locks';
 import { getMedalTier, scoreBoard } from './engine/scoring';
 import { getTodayDateString } from './engine/rng';
@@ -25,6 +36,7 @@ import { getDailySummary, recordDailyCompletion } from './utils/dailyStorage';
 import { curUnit, tFact, tName } from './utils/labels';
 import { copyTextToClipboard, formatShareCard } from './utils/shareCard';
 import { CoachBanner } from './components/CoachBanner';
+import { ContractsModal } from './components/ContractsModal';
 import { EndMatchModal } from './components/EndMatchModal';
 import { FieldGuideModal } from './components/FieldGuideModal';
 import { HandTray } from './components/HandTray';
@@ -32,6 +44,7 @@ import { HexBoard } from './components/HexBoard';
 import { HudPanel } from './components/HudPanel';
 import { MarketRibbon } from './components/MarketRibbon';
 import { PartnerStrip } from './components/PartnerStrip';
+import { ResearchModal } from './components/ResearchModal';
 import { ScoreCompareModal } from './components/ScoreCompareModal';
 import { SpotlightTour } from './components/SpotlightTour';
 import { TopBar } from './components/TopBar';
@@ -59,6 +72,8 @@ export default function App() {
   const [tourIdx, setTourIdx] = useState(0);
   const [scoreModalOpen, setScoreModalOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [researchOpen, setResearchOpen] = useState(false);
+  const [contractsOpen, setContractsOpen] = useState(false);
   const [endModalOpen, setEndModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [popups, setPopups] = useState<MaturationPopup[]>([]);
@@ -485,6 +500,54 @@ export default function App() {
     [showToast],
   );
 
+  const handleStageResearch = useCallback(
+    (nodeId: ResearchNodeId | null) => {
+      setState((prev) => {
+        const next = stageResearchNode(prev, nodeId);
+        if (nodeId) {
+          const def = RESEARCH_NODES[nodeId];
+          showToast(`Lab queued: ${def.id} ${def.name} (−${def.costPerTurn} ${curUnit(prev.kidsMode)} on Lock In)`);
+        } else {
+          showToast('Lab step canceled');
+        }
+        return next;
+      });
+      sfx.lock();
+    },
+    [sfx, showToast],
+  );
+
+  const handleSignContract = useCallback(
+    (contractId: ContractId) => {
+      setState((prev) => {
+        if (!prev.contracts) return prev;
+        const check = canSignContract(prev.contracts, 'A', contractId, prev.turn);
+        if (!check.ok) {
+          showToast(check.reason ?? 'Cannot sign contract');
+          return prev;
+        }
+        const contracts = cloneContractsState(prev.contracts);
+        const upfront = signContract(contracts, 'A', contractId, prev.boardA, prev.turn);
+        const next = withUpdatedGhost({ ...prev, contracts, creditsA: prev.creditsA + upfront }, prev.partnerPivot);
+        showToast(
+          `Signed ${CONTRACTS_V2[contractId].name}! +${upfront} ${curUnit(prev.kidsMode)} upfront received.`,
+        );
+        return next;
+      });
+      sfx.lock();
+    },
+    [sfx, showToast],
+  );
+
+  const handleToggleAccelerate = useCallback(() => {
+    setState((prev) => {
+      if (!prev.staged || prev.staged.type === 'LIQ') return prev;
+      const nextStaged = { ...prev.staged, accelerate: !prev.staged.accelerate };
+      return withUpdatedGhost({ ...prev, staged: nextStaged }, prev.partnerPivot);
+    });
+    sfx.lift();
+  }, [sfx]);
+
   return (
     <div className="app-shell">
       <TopBar
@@ -494,6 +557,8 @@ export default function App() {
         muted={sfx.muted}
         onModeChange={(m) => {
           sfx.lift();
+          setResearchOpen(false);
+          setContractsOpen(false);
           startMode(m);
         }}
         onToggleScout={() => {
@@ -508,6 +573,7 @@ export default function App() {
         }}
         onToggleMute={sfx.toggleMute}
         showDaily
+        showBasin
         dailyCompleted={dailySummary.completedToday}
         dailyStreak={dailySummary.currentStreak}
       />
@@ -550,6 +616,14 @@ export default function App() {
         preview={preview}
         onOpenScoreCompare={() => setScoreModalOpen(true)}
         onGrantClick={handleGrantClick}
+        onOpenResearch={() => {
+          sfx.lift();
+          setResearchOpen(true);
+        }}
+        onOpenContracts={() => {
+          sfx.lift();
+          setContractsOpen(true);
+        }}
       />
 
       <HexBoard
@@ -557,6 +631,7 @@ export default function App() {
         popups={popups}
         onHexClick={handleHexClick}
         onViewportChange={setViewport}
+        enableZoomPan={state.tier === 'basin'}
       />
 
       <TutorBanner
@@ -585,6 +660,7 @@ export default function App() {
         onTutor={handleTutor}
         onUndo={handleUndo}
         onCommit={handleCommit}
+        onToggleAccelerate={handleToggleAccelerate}
         onReset={() => {
           sfx.lift();
           startMode(state.mode);
@@ -646,10 +722,28 @@ export default function App() {
           sfx.lift();
           startMode('daily');
         }}
+        onPlayBasin={() => {
+          setWelcomeOpen(false);
+          setCoachHidden(false);
+          sfx.lift();
+          startMode('basin');
+        }}
       />
 
       <ScoreCompareModal open={scoreModalOpen} state={state} onClose={() => setScoreModalOpen(false)} />
       <FieldGuideModal open={guideOpen} kidsMode={state.kidsMode} onClose={() => setGuideOpen(false)} />
+      <ResearchModal
+        open={researchOpen}
+        state={state}
+        onStageNode={handleStageResearch}
+        onClose={() => setResearchOpen(false)}
+      />
+      <ContractsModal
+        open={contractsOpen}
+        state={state}
+        onSignContract={handleSignContract}
+        onClose={() => setContractsOpen(false)}
+      />
       <EndMatchModal
         open={endModalOpen}
         state={state}

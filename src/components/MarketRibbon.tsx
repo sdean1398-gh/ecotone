@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  RESEARCH_NODES,
   RES_TILE_IDS,
   TILES,
   type GameState,
@@ -18,7 +19,7 @@ interface MarketRibbonProps {
 export function MarketRibbon({ state, onSelectMarketTile }: MarketRibbonProps) {
   const [labOpen, setLabOpen] = useState(true);
   const availForYou =
-    state.creditsA + 1 - (state.research?.stagedA ? (state.research.stagedA.endsWith('2') ? 7 : state.research.stagedA.endsWith('1') ? 10 : 6) : 0);
+    state.creditsA + 1 - (state.research?.stagedA ? RESEARCH_NODES[state.research.stagedA].costPerTurn : 0);
   const lock = state.focusedLockKey ? state.boardA.locks[state.focusedLockKey] : null;
   const entries = Object.entries(state.market) as [TileId, (typeof state.market)[string]][];
 

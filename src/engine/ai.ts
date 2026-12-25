@@ -45,6 +45,7 @@ export interface RankMoveOptions {
   research?: ResearchState | null;
   team?: TeamId;
   activeContract?: ActiveContract | null;
+  extraBuiltRes?: readonly TileId[];
 }
 
 export function rankBotMoves(opts: RankMoveOptions): BotMove[] {
@@ -60,6 +61,7 @@ export function rankBotMoves(opts: RankMoveOptions): BotMove[] {
     research = null,
     team = 'A',
     activeContract = null,
+    extraBuiltRes = [],
   } = opts;
 
   const hexSet = new Set(board.hexes.map(([q, r]) => keyOf(q, r)));
@@ -172,8 +174,11 @@ export function rankBotMoves(opts: RankMoveOptions): BotMove[] {
 
   // Basin unlocked/open-licensed RES-* tiles (respecting 3-turn exclusivity & max-1 Landmark cap)
   if (board.tier === 'basin' && research) {
+    const combinedBuiltRes = extraBuiltRes.length
+      ? [...board.builtRes, ...extraBuiltRes]
+      : board.builtRes;
     for (const rtid of RES_TILE_IDS) {
-      const access = getResTileAccess(research, team, rtid, turn, board.builtRes);
+      const access = getResTileAccess(research, team, rtid, turn, combinedBuiltRes);
       if (!access.available || access.totalCost > availCr) continue;
       for (const k of legalHexesFor(board, rtid, excludedHexes)) {
         cands.push({
@@ -297,6 +302,10 @@ export function computePartnerGhost(state: GameState, pivotIdx = 0): {
     userSpend += RESEARCH_NODES[state.research.stagedA].costPerTurn;
   }
 
+  const extraBuiltRes: TileId[] = [];
+  if (state.staged && state.staged.type === 'BUY' && TILES[state.staged.tid].rarity === 'RES') {
+    extraBuiltRes.push(state.staged.tid);
+  }
   const availCr = state.creditsA + 1 - userSpend;
   const cands = rankBotMoves({
     board: state.boardA,
@@ -310,6 +319,7 @@ export function computePartnerGhost(state: GameState, pivotIdx = 0): {
     research: state.research,
     team: 'A',
     activeContract: state.contracts?.activeA ?? null,
+    extraBuiltRes,
   });
 
   if (!cands.length) {
