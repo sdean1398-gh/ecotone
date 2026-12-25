@@ -62,18 +62,18 @@ export function ContractsModal({ open, state, onSignContract, onClose }: Contrac
               <span className="font-extrabold text-[#5C3D0B]">
                 {`${kids ? 'ACTIVE MISSION' : 'ACTIVE'}: ${cName(c.activeA.id, kids)}`}
               </span>
-              <span className="rounded-full bg-[#F1DBA6] px-2 py-0.5 text-[10px] font-extrabold text-[#5C3D0B] tabular-nums">
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-[#F1DBA6] px-2 py-0.5 text-[10px] font-extrabold text-[#5C3D0B] tabular-nums">
                 {kids
-                  ? `Turns left: ${Math.max(0, c.activeA.deadlineTurn - state.turn + 1)}t (by Turn ${c.activeA.deadlineTurn})`
+                  ? `${Math.max(0, c.activeA.deadlineTurn - state.turn + 1)}t left · T${c.activeA.deadlineTurn}`
                   : `${Math.max(0, c.activeA.deadlineTurn - state.turn + 1)}t left (by T${c.activeA.deadlineTurn})`}
               </span>
             </div>
             <div className="mt-1 text-eco-ink">{cDesc(c.activeA.id, kids)}</div>
-            <div className="mt-1.5 flex items-center justify-between text-[10.5px] font-bold">
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10.5px] font-bold">
               <span className={activeProg.met ? 'text-eco-primary' : 'text-[#8A3B08]'}>
                 {`Progress: ${cProgressLabel(c.activeA.id, activeProg.progressText, kids)}${activeProg.met ? ' ✓ Ready!' : ''}`}
               </span>
-              <span>
+              <span className="shrink-0 whitespace-nowrap">
                 <span className="text-eco-bio">{`${kids ? 'Win ' : ''}+${activeDef.passVP} ${pts}`}</span>
                 {' / '}
                 <span className="text-eco-hazard">{`${kids ? 'Miss ' : ''}−${activeDef.failVP} ${pts}`}</span>

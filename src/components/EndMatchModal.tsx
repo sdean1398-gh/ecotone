@@ -80,14 +80,16 @@ export function EndMatchModal({
 
         <div className="mb-2.5 rounded-xl border-[1.5px] border-[#96C09A] bg-eco-bioSoft p-3 text-center">
           {HAS_MEDAL_ASSETS && medalSlug && !medalFailed && (
-            <img
-              src={medalAssetUrl(medalSlug)}
-              alt={`${medal} medallion`}
-              width={72}
-              height={72}
-              onError={() => setMedalFailed(true)}
-              className="mx-auto mb-1.5 h-[72px] w-[72px] rounded-full border-2 border-eco-border bg-eco-bg object-cover shadow-sm"
-            />
+            <div className="mx-auto mb-2 h-[76px] w-[76px] overflow-hidden rounded-full border-2 border-[#C88A24]/50 bg-eco-bg shadow-md">
+              <img
+                src={medalAssetUrl(medalSlug)}
+                alt={`${medal} medallion`}
+                width={76}
+                height={76}
+                onError={() => setMedalFailed(true)}
+                className="h-full w-full scale-[1.38] object-cover"
+              />
+            </div>
           )}
           <div className={`text-[18px] font-extrabold ${won ? 'text-eco-primary' : 'text-[#8A3B08]'}`}>
             {isDaily ? 'DAILY RESTORATION COMPLETE!' : won ? 'VICTORY!' : 'RIVAL TEAM WINS'}

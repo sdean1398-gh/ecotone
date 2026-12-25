@@ -88,7 +88,11 @@ export function ResearchModal({ open, state, onStageNode, onClose }: ResearchMod
                       ? exclUntil - state.turn + 1
                       : 0;
                   const openLicensed =
-                    doneB && !doneA && fm === 'B' && (exclUntil === null || state.turn > exclUntil);
+                    doneB &&
+                    !doneA &&
+                    fm === 'B' &&
+                    (exclUntil === null || state.turn > exclUntil) &&
+                    def.royalty > 0;
                   const check = canResearchNode(r, 'A', nodeId, availCr);
 
                   return (
