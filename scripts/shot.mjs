@@ -20,8 +20,11 @@ const assetCheck = await p.evaluate(async () => {
     '/assets/tiles/TER-01.webp', '/assets/tiles/TER-02.webp', '/assets/tiles/TER-03.webp',
     '/assets/tiles/HAZ-01.webp', '/assets/tiles/HAZ-02.webp',
     '/assets/tiles/COM-H1.webp', '/assets/tiles/COM-H2.webp', '/assets/tiles/COM-B1.webp',
-    '/assets/tiles/COM-T1.webp', '/assets/tiles/COM-T2.webp',
-    '/assets/tiles/SCA-H2.webp', '/assets/tiles/SCA-B1.webp',
+    '/assets/tiles/COM-B2.webp', '/assets/tiles/COM-T1.webp', '/assets/tiles/COM-T2.webp',
+    '/assets/tiles/SCA-H1.webp', '/assets/tiles/SCA-H2.webp', '/assets/tiles/SCA-B1.webp',
+    '/assets/tiles/SCA-B2.webp', '/assets/tiles/SCA-T1.webp', '/assets/tiles/SCA-T2.webp',
+    '/assets/tiles/RES-H1.webp', '/assets/tiles/RES-H2.webp', '/assets/tiles/RES-B1.webp',
+    '/assets/tiles/RES-B2.webp', '/assets/tiles/RES-T1.webp', '/assets/tiles/RES-T2.webp',
     '/assets/terrain/soil.webp',
   ];
   const statuses = await Promise.all(urls.map(async (u) => {
