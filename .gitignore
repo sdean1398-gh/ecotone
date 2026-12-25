@@ -1,0 +1,25 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.android/
+.gradle/
+.gemini/
+.cache/
+.npm/
+.local/
+.config/
+.bashrc
+.bash_logout
+.profile
+.bash_history
+.ssh/
+.gnupg/
+.pki/
+.wget-hsts
+.gitconfig
+upload/
+ECOTONE — Complete Game Design Specification.md
+ecotone_prototype.html
+*.log
+.DS_Store
