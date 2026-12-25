@@ -18,9 +18,12 @@ import {
 import { computePartnerGhost, computeTutorTip } from './engine/ai';
 import { computeStagedPreview, createNewGame, createTutorialGame, resolveTurn } from './engine/gameReducer';
 import { isTileLegalForLock, legalHexesFor } from './engine/locks';
-import { scoreBoard } from './engine/scoring';
+import { getMedalTier, scoreBoard } from './engine/scoring';
+import { getTodayDateString } from './engine/rng';
 import { useAudioFoley } from './hooks/useAudioFoley';
+import { getDailySummary, recordDailyCompletion } from './utils/dailyStorage';
 import { curUnit, tFact, tName } from './utils/labels';
+import { copyTextToClipboard, formatShareCard } from './utils/shareCard';
 import { CoachBanner } from './components/CoachBanner';
 import { EndMatchModal } from './components/EndMatchModal';
 import { FieldGuideModal } from './components/FieldGuideModal';
@@ -60,6 +63,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [popups, setPopups] = useState<MaturationPopup[]>([]);
   const [viewport, setViewport] = useState<ViewportState>({ zoom: 1, panX: 0, panY: 0 });
+  const [dailySummary, setDailySummary] = useState(() => getDailySummary(getTodayDateString()));
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -436,10 +440,43 @@ export default function App() {
     if (events.marketSpiked) sfx.spike();
     if (events.marketDropped) sfx.drop();
     if (events.gameEnded) {
+      if (next.mode === 'daily' && next.dailyDate) {
+        const finalSc = scoreBoard(next.boardA, next.grantVpA, true);
+        const medal = getMedalTier('daily', finalSc.total);
+        const updated = recordDailyCompletion(next.dailyDate, finalSc, medal);
+        const entry = updated.completedDates[next.dailyDate];
+        setDailySummary({
+          completedToday: Boolean(entry),
+          bestToday: entry ? entry.bestVP : null,
+          currentStreak: updated.currentStreak,
+          longestStreak: updated.longestStreak,
+        });
+      }
       sfx.win();
       setEndModalOpen(true);
     }
   }, [sfx, showToast, spawnPopups, state]);
+
+  const shareCardText = useMemo(() => {
+    if (!state.over) return undefined;
+    const finalSc = scoreBoard(
+      state.boardA,
+      state.grantVpA,
+      true,
+      state.contracts?.bonusVpA ?? 0,
+      state.contracts?.penaltyVpA ?? 0,
+    );
+    const medal = getMedalTier(state.mode, finalSc.total);
+    return formatShareCard(state, finalSc, medal, dailySummary.currentStreak);
+  }, [dailySummary.currentStreak, state]);
+
+  const handleShareResult = useCallback(
+    async ({ text }: { text: string }) => {
+      const ok = await copyTextToClipboard(text);
+      showToast(ok ? 'Score card copied to clipboard!' : 'Could not copy score card.');
+    },
+    [showToast],
+  );
 
   const handleGrantClick = useCallback(
     (gr: GrantDef) => {
@@ -470,6 +507,9 @@ export default function App() {
           setGuideOpen(true);
         }}
         onToggleMute={sfx.toggleMute}
+        showDaily
+        dailyCompleted={dailySummary.completedToday}
+        dailyStreak={dailySummary.currentStreak}
       />
 
       <TutorialBanner
@@ -600,6 +640,12 @@ export default function App() {
           sfx.lift();
           startMode('site');
         }}
+        onPlayDaily={() => {
+          setWelcomeOpen(false);
+          setCoachHidden(false);
+          sfx.lift();
+          startMode('daily');
+        }}
       />
 
       <ScoreCompareModal open={scoreModalOpen} state={state} onClose={() => setScoreModalOpen(false)} />
@@ -607,6 +653,9 @@ export default function App() {
       <EndMatchModal
         open={endModalOpen}
         state={state}
+        dailyStreak={dailySummary.currentStreak}
+        shareCardText={shareCardText}
+        onShareResult={handleShareResult}
         onRematch={() => startMode(state.mode)}
         onClose={() => setEndModalOpen(false)}
       />
