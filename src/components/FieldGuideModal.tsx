@@ -1,5 +1,6 @@
 import { PILLAR_NAME, TILES, type TileId } from '../contracts';
 import { tFact, tName } from '../utils/labels';
+import { CornerSprig } from './JournalOrnament';
 import { TileIcon } from './TileIcon';
 
 interface FieldGuideModalProps {
@@ -15,14 +16,16 @@ export function FieldGuideModal({ open, kidsMode, onClose }: FieldGuideModalProp
 
   return (
     <div id="fieldGuideModal" className="fixed inset-0 z-50 flex items-center justify-center bg-[#232B24]/60 p-4">
-      <div className="max-h-[86vh] w-full max-w-[440px] overflow-y-auto rounded-2xl border border-eco-border bg-eco-surface p-4 shadow-2xl">
-        <div className="mb-2.5 flex items-center justify-between border-b-2 border-eco-primary pb-2">
-          <h2 className="m-0 text-[16px] font-extrabold text-eco-primary">How to Play ECOTONE</h2>
+      <div className="journal-card relative max-h-[86vh] w-full max-w-[440px] overflow-y-auto rounded-2xl p-4">
+        <CornerSprig position="tr" />
+        <CornerSprig position="bl" />
+        <div className="journal-header mb-2.5 flex items-center justify-between pb-2">
+          <h2 className="m-0 font-serif text-[17px] font-bold text-eco-primary">How to Play ECOTONE</h2>
           <button
             id="btnCloseGuide"
             type="button"
             onClick={onClose}
-            className="h-7 w-7 rounded-full border border-eco-border bg-eco-bg font-extrabold text-eco-ink hover:bg-eco-soil/50"
+            className="token-btn h-7 w-7 shrink-0 rounded-full border border-[#C9BFA9] bg-eco-bg font-extrabold text-eco-ink hover:bg-eco-soil/50"
           >
             ×
           </button>

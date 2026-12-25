@@ -154,8 +154,8 @@ export function SpotlightTour({
       <div id="tourDim" className="fixed inset-0 z-[70] bg-[#232B24]/60" />
       <div
         id="tourPopover"
-        style={popPos}
-        className="fixed left-1/2 z-[90] w-[min(430px,calc(100vw-24px))] -translate-x-1/2 rounded-2xl border-2 border-[#E5A93C] bg-eco-surface px-4 py-3.5 text-eco-ink shadow-2xl"
+        style={{ ...popPos, borderColor: '#E5A93C', borderWidth: '2px' }}
+        className="journal-card fixed left-1/2 z-[90] w-[min(430px,calc(100vw-24px))] -translate-x-1/2 rounded-2xl px-4 py-3.5 text-eco-ink"
       >
         <div className="mb-1.5 flex items-center justify-between">
           <span id="tourStepTag" className="rounded-full bg-eco-primary px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-[#FDFBF6]">
@@ -165,12 +165,12 @@ export function SpotlightTour({
             id="btnTourSkip"
             type="button"
             onClick={onSkip}
-            className="rounded-lg border border-eco-border bg-eco-bg px-2 py-0.5 text-[10.5px] font-bold text-eco-ink hover:bg-eco-soil/50"
+            className="token-btn rounded-lg border border-eco-border bg-eco-bg px-2 py-0.5 text-[10.5px] font-bold text-eco-ink hover:bg-eco-soil/50"
           >
             Skip Tour
           </button>
         </div>
-        <h3 id="tourPopTitle" className="m-0 mb-1 text-[14px] font-extrabold text-eco-primary">
+        <h3 id="tourPopTitle" className="m-0 mb-1 font-serif text-[15px] font-bold text-eco-primary">
           {step.title}
         </h3>
         <p id="tourPopBody" className="m-0 mb-3 text-[12px] leading-relaxed text-eco-ink">
@@ -182,7 +182,7 @@ export function SpotlightTour({
             type="button"
             onClick={onPrev}
             style={{ visibility: stepIdx === 0 ? 'hidden' : 'visible' }}
-            className="rounded-lg border border-eco-border bg-eco-bg px-3 py-1.5 text-[11.5px] font-bold text-eco-ink hover:bg-eco-soil/50"
+            className="token-btn rounded-lg border border-eco-border bg-eco-bg px-3 py-1.5 text-[11.5px] font-bold text-eco-ink hover:bg-eco-soil/50"
           >
             ← Back
           </button>
@@ -190,7 +190,7 @@ export function SpotlightTour({
             id="btnTourNext"
             type="button"
             onClick={onNext}
-            className="rounded-lg bg-eco-primary px-3.5 py-1.5 text-[12px] font-extrabold text-[#FDFBF6] hover:bg-[#1E3D29]"
+            className="token-cta rounded-lg px-3.5 py-1.5 text-[12px] font-extrabold text-[#FDFBF6]"
           >
             {stepIdx === steps.length - 1 ? 'Start Hands-On Practice →' : 'Next →'}
           </button>

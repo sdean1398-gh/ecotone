@@ -1,6 +1,7 @@
 import { CONTRACTS_V2, type ContractId, type GameState } from '../contracts';
 import { canSignContract, evaluateContractProgress } from '../engine/contractsEngine';
 import { cDesc, cName, cProgressLabel, curUnit, ptUnit } from '../utils/labels';
+import { CornerSprig } from './JournalOrnament';
 
 interface ContractsModalProps {
   open: boolean;
@@ -23,10 +24,12 @@ export function ContractsModal({ open, state, onSignContract, onClose }: Contrac
 
   return (
     <div id="contractsModal" className="fixed inset-0 z-50 flex items-center justify-center bg-[#232B24]/60 p-3">
-      <div className="max-h-[88vh] w-full max-w-[440px] overflow-y-auto rounded-2xl border border-eco-border bg-eco-surface p-4 shadow-2xl">
-        <div className="mb-2 flex items-center justify-between border-b-2 border-eco-primary pb-2">
+      <div className="journal-card relative max-h-[88vh] w-full max-w-[440px] overflow-y-auto rounded-2xl p-4">
+        <CornerSprig position="tr" />
+        <CornerSprig position="bl" />
+        <div className="journal-header mb-3 flex items-center justify-between pb-2">
           <div>
-            <h2 className="m-0 text-[16px] font-extrabold text-eco-primary">
+            <h2 className="m-0 font-serif text-[18px] font-bold text-eco-primary">
               {kids ? 'Bonus Missions (Extra Coins!)' : 'Strings-Attached Contracts'}
             </h2>
             <p className="m-0 text-[10.5px] text-eco-muted">
@@ -39,7 +42,7 @@ export function ContractsModal({ open, state, onSignContract, onClose }: Contrac
             id="btnCloseContracts"
             type="button"
             onClick={onClose}
-            className="h-7 w-7 shrink-0 rounded-full border border-eco-border bg-eco-bg font-extrabold text-eco-ink hover:bg-eco-soil/50"
+            className="token-btn h-7 w-7 shrink-0 rounded-full border border-[#C9BFA9] bg-eco-bg font-extrabold text-eco-ink hover:bg-eco-soil/50"
           >
             ×
           </button>
@@ -119,8 +122,8 @@ export function ContractsModal({ open, state, onSignContract, onClose }: Contrac
                     onClick={() => onSignContract(cid)}
                     className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] font-extrabold ${
                       check.ok && !state.over
-                        ? 'bg-eco-primary text-[#FDFBF6] hover:bg-[#1E3D29]'
-                        : 'cursor-not-allowed bg-[#EAE3D2] text-eco-muted/70'
+                        ? 'token-cta text-[#FDFBF6]'
+                        : 'cursor-not-allowed border border-[#CFC5AF] bg-[#EAE3D2] text-eco-muted/70'
                     }`}
                   >
                     {check.ok

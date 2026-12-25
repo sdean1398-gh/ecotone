@@ -1,4 +1,5 @@
 import type { GameMode } from '../contracts';
+import { PillarGlyph } from './JournalOrnament';
 
 interface TopBarProps {
   mode: GameMode;
@@ -34,10 +35,16 @@ export function TopBar({
   showBasin = false,
 }: TopBarProps) {
   return (
-    <header id="zoneTopBar" className="bg-eco-primary px-2.5 py-1.5 text-[#FDFBF6]">
+    <header
+      id="zoneTopBar"
+      className="border-b-2 border-[#162E1F] bg-gradient-to-b from-[#2A5339] to-[#21422D] px-2.5 py-1.5 text-[#FDFBF6] shadow-sm"
+    >
       {/* Row 1: Brand + utility controls (fits cleanly in 390px without overflow) */}
       <div className="flex items-center justify-between gap-1.5">
-        <div className="text-[14px] font-extrabold tracking-[0.09em]">ECOTONE</div>
+        <div className="flex items-center gap-1.5 font-serif text-[15px] font-bold tracking-[0.12em]">
+          <PillarGlyph kind="compass" size={15} />
+          <span>ECOTONE</span>
+        </div>
         <div className="flex items-center gap-1">
           <button
             id="btnScout"

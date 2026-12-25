@@ -46,6 +46,12 @@ export function MarketRibbon({ state, onSelectMarketTile }: MarketRibbonProps) {
           const isSel =
             state.selected?.source === 'MKT' && state.selected.tid === tid;
           const isMatch = Boolean(lock && lock.legal.includes(tid));
+          const pillarBar =
+            TILES[tid].pillar === 'H'
+              ? 'border-t-[#1F7A8C]'
+              : TILES[tid].pillar === 'B'
+                ? 'border-t-[#3A7D44]'
+                : 'border-t-[#C88A24]';
 
           return (
             <button
@@ -54,7 +60,7 @@ export function MarketRibbon({ state, onSelectMarketTile }: MarketRibbonProps) {
               data-mkt={tid}
               disabled={cantAfford}
               onClick={() => onSelectMarketTile(tid, pr)}
-              className={`flex flex-col items-center rounded-md border-[1.5px] px-1 py-1 text-[10px] transition ${
+              className={`token-btn flex flex-col items-center rounded-md border-[1.5px] border-t-[3px] px-1 py-1 text-[10px] ${pillarBar} ${
                 isSel
                   ? 'border-eco-primary bg-eco-meadow shadow-[0_0_0_2px_rgba(46,158,91,0.28)]'
                   : isMatch

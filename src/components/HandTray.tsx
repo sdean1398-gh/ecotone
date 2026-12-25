@@ -76,7 +76,7 @@ export function HandTray({
               type="button"
               data-hand={idx}
               onClick={() => onSelectHand(idx)}
-              className={`flex min-h-[78px] flex-col items-center justify-between rounded-xl border-2 px-1 py-1 transition ${CARD_STYLE[td.pillar]} ${
+              className={`hand-card-token flex min-h-[78px] flex-col items-center justify-between rounded-xl border-2 px-1 py-1 transition ${CARD_STYLE[td.pillar]} ${
                 isSel ? '-translate-y-1 border-eco-primary shadow-md' : ''
               } ${isStaged ? 'border-dashed opacity-50' : ''} ${
                 isMatch ? 'ring-2 ring-[#E5A93C]' : ''
@@ -103,7 +103,7 @@ export function HandTray({
           type="button"
           disabled={!canLiq && !isStagedLiq}
           onClick={onLiquidate}
-          className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-1 text-center text-[9px] font-extrabold transition ${
+          className={`token-btn flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-1 text-center text-[9px] font-extrabold ${
             isStagedLiq
               ? 'border-solid border-[#B45309] bg-[#C88A24] text-[#FDFBF6]'
               : 'border-[#C88A24] bg-eco-techSoft text-[#7A500D] hover:bg-[#F3E2BA]'
@@ -123,7 +123,7 @@ export function HandTray({
           type="button"
           disabled={!canAffordAccel && !state.staged.accelerate}
           onClick={onToggleAccelerate}
-          className={`w-full rounded-lg border px-2.5 py-1 text-[10.5px] font-bold transition ${
+          className={`token-btn w-full rounded-lg border px-2.5 py-1 text-[10.5px] font-bold ${
             state.staged.accelerate
               ? 'border-eco-hydro bg-eco-hydro text-[#FDFBF6]'
               : 'border-[#8FC0CB] bg-eco-hydroSoft text-[#145360] hover:bg-[#D2E8EE] disabled:opacity-45'
@@ -146,7 +146,7 @@ export function HandTray({
           type="button"
           disabled={state.over || state.scout}
           onClick={onTutor}
-          className="rounded-xl border-[1.5px] border-[#D97706] bg-eco-techSoft px-2.5 py-2.5 text-[11.5px] font-extrabold text-[#7A500D] hover:bg-[#F3E2BA] disabled:opacity-45"
+          className="token-btn rounded-xl border-[1.5px] border-[#D97706] bg-eco-techSoft px-2.5 py-2.5 text-[11.5px] font-extrabold text-[#7A500D] hover:bg-[#F3E2BA] disabled:opacity-45"
         >
           {state.kidsMode ? 'Help Me!' : 'Tutor'}
         </button>
@@ -154,7 +154,7 @@ export function HandTray({
           id="btnUndo"
           type="button"
           onClick={onUndo}
-          className="rounded-xl border border-eco-border bg-eco-surface px-2.5 py-2.5 text-[11.5px] font-bold text-eco-ink hover:bg-eco-soil/40"
+          className="token-btn rounded-xl border border-[#CFC5B0] bg-eco-surface px-2.5 py-2.5 text-[11.5px] font-bold text-eco-ink hover:bg-eco-soil/40"
         >
           Undo
         </button>
@@ -163,7 +163,7 @@ export function HandTray({
           type="button"
           disabled={!state.staged || state.over}
           onClick={onCommit}
-          className="flex-1 rounded-xl bg-eco-primary px-3 py-2.5 text-[12.5px] font-extrabold tracking-wide text-[#FDFBF6] transition hover:bg-[#1E3D29] disabled:cursor-not-allowed disabled:bg-[#A6ABA4]"
+          className="token-cta flex-1 rounded-xl px-3 py-2.5 text-[12.5px] font-extrabold tracking-wide text-[#FDFBF6] disabled:cursor-not-allowed"
         >
           {state.kidsMode ? 'GO! NEXT TURN' : 'LOCK IN TURN'}
         </button>
@@ -171,7 +171,7 @@ export function HandTray({
           id="btnReset"
           type="button"
           onClick={onReset}
-          className="rounded-xl border border-eco-border bg-eco-surface px-2.5 py-2.5 text-[11.5px] font-bold text-eco-ink hover:bg-eco-soil/40"
+          className="token-btn rounded-xl border border-[#CFC5B0] bg-eco-surface px-2.5 py-2.5 text-[11.5px] font-bold text-eco-ink hover:bg-eco-soil/40"
         >
           New
         </button>

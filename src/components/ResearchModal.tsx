@@ -6,6 +6,7 @@ import {
 } from '../contracts';
 import { canResearchNode } from '../engine/research';
 import { curUnit, rEffect, rName, rPrereqList, rReasonLabel, rTrackLabel } from '../utils/labels';
+import { CornerSprig } from './JournalOrnament';
 
 interface ResearchModalProps {
   open: boolean;
@@ -29,10 +30,12 @@ export function ResearchModal({ open, state, onStageNode, onClose }: ResearchMod
 
   return (
     <div id="researchModal" className="fixed inset-0 z-50 flex items-center justify-center bg-[#232B24]/60 p-3">
-      <div className="max-h-[88vh] w-full max-w-[450px] overflow-y-auto rounded-2xl border border-eco-border bg-eco-surface p-4 shadow-2xl">
-        <div className="mb-2 flex items-center justify-between border-b-2 border-eco-hydro pb-2">
+      <div className="journal-card relative max-h-[88vh] w-full max-w-[450px] overflow-y-auto rounded-2xl p-4">
+        <CornerSprig position="tr" />
+        <CornerSprig position="bl" />
+        <div className="journal-header mb-3 flex items-center justify-between pb-2">
           <div>
-            <h2 className="m-0 text-[16px] font-extrabold text-eco-primary">
+            <h2 className="m-0 font-serif text-[18px] font-bold text-eco-primary">
               {kids ? 'Team Science Lab (9 Projects)' : 'Parallel Team Lab (9 Nodes)'}
             </h2>
             <p className="m-0 text-[10.5px] text-eco-muted">
@@ -45,7 +48,7 @@ export function ResearchModal({ open, state, onStageNode, onClose }: ResearchMod
             id="btnCloseResearch"
             type="button"
             onClick={onClose}
-            className="h-7 w-7 shrink-0 rounded-full border border-eco-border bg-eco-bg font-extrabold text-eco-ink hover:bg-eco-soil/50"
+            className="token-btn h-7 w-7 shrink-0 rounded-full border border-[#C9BFA9] bg-eco-bg font-extrabold text-eco-ink hover:bg-eco-soil/50"
           >
             ×
           </button>
@@ -61,7 +64,7 @@ export function ResearchModal({ open, state, onStageNode, onClose }: ResearchMod
             <button
               type="button"
               onClick={() => onStageNode(null)}
-              className="rounded border border-[#8FC0CB] bg-eco-surface px-2 py-0.5 text-[10px] font-extrabold text-[#145360] hover:bg-[#D2E8EE]"
+              className="token-btn rounded border border-[#8FC0CB] bg-eco-surface px-2 py-0.5 text-[10px] font-extrabold text-[#145360] hover:bg-[#D2E8EE]"
             >
               {`Cancel ${kids ? rName(r.stagedA, true) : r.stagedA}`}
             </button>
@@ -177,10 +180,10 @@ export function ResearchModal({ open, state, onStageNode, onClose }: ResearchMod
                             onClick={() => onStageNode(isQueued ? null : nodeId)}
                             className={`shrink-0 rounded-lg px-2 py-1.5 text-[10px] font-extrabold transition ${
                               isQueued
-                                ? 'border border-eco-border bg-eco-bg text-eco-ink hover:bg-eco-soil/50'
+                                ? 'token-btn border border-eco-border bg-eco-bg text-eco-ink hover:bg-eco-soil/50'
                                 : check.ok
-                                  ? 'bg-eco-primary text-[#FDFBF6] hover:bg-[#1E3D29]'
-                                  : 'cursor-not-allowed bg-[#EAE3D2] text-eco-muted/70'
+                                  ? 'token-cta text-[#FDFBF6]'
+                                  : 'cursor-not-allowed border border-[#CFC5AF] bg-[#EAE3D2] text-eco-muted/70'
                             }`}
                           >
                             {isQueued

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { GameState } from '../contracts';
 import { getMedalTier, scoreBoard } from '../engine/scoring';
 import { HAS_MEDAL_ASSETS, medalAssetUrl, type MedalSlug } from '../utils/assetRegistry';
+import { BotanicalDivider, CornerSprig } from './JournalOrnament';
 
 interface EndMatchModalProps {
   open: boolean;
@@ -63,24 +64,26 @@ export function EndMatchModal({
 
   return (
     <div id="endMatchModal" className="fixed inset-0 z-50 flex items-center justify-center bg-[#232B24]/60 p-4">
-      <div className="max-h-[86vh] w-full max-w-[440px] overflow-y-auto rounded-2xl border border-eco-border bg-eco-surface p-4 shadow-2xl">
-        <div className="mb-2.5 flex items-center justify-between border-b-2 border-eco-primary pb-2">
-          <h2 className="m-0 text-[16px] font-extrabold text-eco-primary">
+      <div className="journal-card relative max-h-[88vh] w-full max-w-[440px] overflow-y-auto rounded-2xl p-4">
+        <CornerSprig position="tr" />
+        <CornerSprig position="bl" />
+        <div className="journal-header mb-3 flex items-center justify-between pb-2">
+          <h2 className="m-0 font-serif text-[17px] font-bold text-eco-primary">
             Match Complete — Final Score Breakdown
           </h2>
           <button
             id="btnCloseEndModal"
             type="button"
             onClick={onClose}
-            className="h-7 w-7 rounded-full border border-eco-border bg-eco-bg font-extrabold text-eco-ink hover:bg-eco-soil/50"
+            className="token-btn h-7 w-7 shrink-0 rounded-full border border-[#C9BFA9] bg-eco-bg font-extrabold text-eco-ink hover:bg-eco-soil/50"
           >
             ×
           </button>
         </div>
 
-        <div className="mb-2.5 rounded-xl border-[1.5px] border-[#96C09A] bg-eco-bioSoft p-3 text-center">
+        <div className="mb-2.5 rounded-xl border-[1.5px] border-[#96C09A] bg-eco-bioSoft/90 p-3 text-center">
           {HAS_MEDAL_ASSETS && medalSlug && !medalFailed && (
-            <div className="mx-auto mb-2 h-[76px] w-[76px] overflow-hidden rounded-full border-2 border-[#C88A24]/50 bg-eco-bg shadow-md">
+            <div className="mx-auto mb-2 h-[76px] w-[76px] overflow-hidden rounded-full border-2 border-[#C88A24]/60 bg-eco-bg shadow-md">
               <img
                 src={medalAssetUrl(medalSlug)}
                 alt={`${medal} medallion`}
@@ -91,9 +94,10 @@ export function EndMatchModal({
               />
             </div>
           )}
-          <div className={`text-[18px] font-extrabold ${won ? 'text-eco-primary' : 'text-[#8A3B08]'}`}>
+          <div className={`font-serif text-[20px] font-bold tracking-wide ${won ? 'text-eco-primary' : 'text-[#8A3B08]'}`}>
             {isDaily ? 'DAILY RESTORATION COMPLETE!' : won ? 'VICTORY!' : 'RIVAL TEAM WINS'}
           </div>
+          <BotanicalDivider className="mx-auto max-w-[180px]" />
           <div className="mt-0.5 text-[12px] font-bold text-eco-hydro">
             {`Solo Medal: ${medal} (${a.total} VP)`}
           </div>
@@ -174,7 +178,7 @@ export function EndMatchModal({
               id="btnShareResult"
               type="button"
               onClick={handleShare}
-              className="w-full rounded-xl border-2 border-eco-hydro bg-eco-hydroSoft px-4 py-2.5 text-[13px] font-extrabold text-[#145360] hover:bg-[#D2E8EE]"
+              className="token-btn w-full rounded-xl border-2 border-eco-hydro bg-eco-hydroSoft px-4 py-2.5 text-[13px] font-extrabold text-[#145360] hover:bg-[#D2E8EE]"
             >
               {copied ? 'Copied ✓' : 'Share Result'}
             </button>
@@ -183,7 +187,7 @@ export function EndMatchModal({
             id="btnRematch"
             type="button"
             onClick={onRematch}
-            className="w-full rounded-xl bg-eco-primary px-4 py-3 text-[13px] font-extrabold text-[#FDFBF6] hover:bg-[#1E3D29]"
+            className="token-cta w-full rounded-xl px-4 py-3 text-[13px] font-extrabold text-[#FDFBF6]"
           >
             Play Again
           </button>
