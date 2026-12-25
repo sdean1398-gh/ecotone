@@ -22,6 +22,8 @@ import { TileArt } from './TileIcon';
 interface HexBoardProps {
   state: GameState;
   popups: MaturationPopup[];
+  justMaturedKeys?: ReadonlySet<HexKey>;
+  lockRippleKeys?: ReadonlySet<HexKey>;
   onHexClick: (k: HexKey) => void;
   onViewportChange?: (vp: ViewportState) => void;
   enableZoomPan?: boolean;
@@ -52,6 +54,8 @@ const PILLAR_DASH: Record<Pillar, string | undefined> = {
 export function HexBoard({
   state,
   popups,
+  justMaturedKeys,
+  lockRippleKeys,
   onHexClick,
   onViewportChange,
   enableZoomPan = false,
@@ -399,6 +403,11 @@ export function HexBoard({
           <pattern id="foundationHatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
             <line x1="0" y1="0" x2="0" y2="6" stroke="#c8bc9f" strokeWidth="1.2" />
           </pattern>
+          <linearGradient id="riverShimmerGrad" x1="0%" y1="0%" x2="100%" y2="25%">
+            <stop offset="0%" stopColor="#FDFBF6" stopOpacity={0} />
+            <stop offset="50%" stopColor="#FDFBF6" stopOpacity={0.72} />
+            <stop offset="100%" stopColor="#FDFBF6" stopOpacity={0} />
+          </linearGradient>
           {board.hexes.map(([q, r]) => {
             const k = keyOf(q, r);
             const { x: px, y: py } = centers[k];
@@ -427,7 +436,14 @@ export function HexBoard({
               const axesToDraw =
                 state.selected && TILES[state.selected.tid].universalBridge ? lock.allAxes : lock.axes;
               return (
-                <g key={k} data-hex={k} role="button" aria-label={`Lock ${lock.lids[0]} at ${k}`} onClick={() => handleHexTap(k)}>
+                <g
+                  key={k}
+                  data-hex={k}
+                  data-legal={isLegal ? 'true' : undefined}
+                  role="button"
+                  aria-label={`Lock ${lock.lids[0]} at ${k}`}
+                  onClick={() => handleHexTap(k)}
+                >
                   <polygon
                     points={pts}
                     fill={isFocusedLock ? '#FEF3C7' : '#2C352E'}
@@ -497,7 +513,14 @@ export function HexBoard({
               const showMeadow = adjMatured && useMeadowTex && !failedTiles.has('terrain:meadow');
               const showSoil = (!adjMatured || !showMeadow) && useSoilTex && !failedTiles.has('terrain:soil');
               return (
-                <g key={k} data-hex={k} role="button" aria-label={`Empty hex ${k}`} onClick={() => handleHexTap(k)}>
+                <g
+                  key={k}
+                  data-hex={k}
+                  data-legal={isLegal ? 'true' : undefined}
+                  role="button"
+                  aria-label={`Empty hex ${k}`}
+                  onClick={() => handleHexTap(k)}
+                >
                   <polygon points={pts} fill={adjMatured ? '#DCE8D0' : '#E3D9C4'} />
                   {showMeadow && (
                     <image
@@ -541,6 +564,7 @@ export function HexBoard({
             const isRiver = pt.tid === 'TER-01' || pt.tid === 'TER-02';
             const isBlight = pt.tid === 'HAZ-02';
             const isUnbufferedHazard = unbufferedHazardKeys.has(k);
+            const isJustMatured = !isFoundation && Boolean(justMaturedKeys?.has(k));
             const hasWebp = AVAILABLE_TILE_ASSETS.has(pt.tid) && !failedTiles.has(pt.tid);
             const stroke = isLegal && isBlight ? '#2E9E5B' : PILLAR_STROKE[td.pillar];
             const dash = PILLAR_DASH[td.pillar];
@@ -552,8 +576,46 @@ export function HexBoard({
                   ? '#F6F2E8'
                   : PILLAR_FILL[td.pillar];
 
+            const totalT = Math.max(pt.remaining, state.tier === 'site' ? 1 : td.turns || 1);
+            const bx = px + hexSize * 0.42;
+            const by = py - hexSize * 0.42;
+            const badgeR = hexSize * 0.24;
+            const ringR = badgeR + 1.5;
+            const circ = 2 * Math.PI * ringR;
+            const frac = Math.min(1, pt.remaining / totalT);
+
+            const tileArtNode = hasWebp ? (
+              <image
+                href={tileAssetUrl(pt.tid)}
+                x={px - hexSize * 1.02}
+                y={py - hexSize * 1.02}
+                width={hexSize * 2.04}
+                height={hexSize * 2.04}
+                preserveAspectRatio="xMidYMid slice"
+                clipPath={clipId}
+                className={isFoundation ? 'foundation-art' : undefined}
+                onError={() => markTileFailed(pt.tid)}
+                style={{ pointerEvents: 'none' }}
+              />
+            ) : (
+              <g
+                transform={`translate(${px}, ${py - hexSize * 0.13}) scale(${iconScale})`}
+                className={isFoundation ? 'foundation-art' : undefined}
+                style={{ pointerEvents: 'none' }}
+              >
+                <TileArt tid={pt.tid} />
+              </g>
+            );
+
             return (
-              <g key={k} data-hex={k} role="button" aria-label={`${td.name} at ${k}`} onClick={() => handleHexTap(k)}>
+              <g
+                key={k}
+                data-hex={k}
+                data-legal={isLegal ? 'true' : undefined}
+                role="button"
+                aria-label={`${td.name} at ${k}`}
+                onClick={() => handleHexTap(k)}
+              >
                 {/* Layer 1: Illustrated Art (Hex-Masked WebP or SVG fallback) */}
                 <polygon points={pts} fill={baseFill} />
                 {isRiver && useRiverTex && !failedTiles.has('terrain:river') && (
@@ -582,25 +644,28 @@ export function HexBoard({
                     style={{ pointerEvents: 'none', opacity: 0.9 }}
                   />
                 )}
-                {hasWebp ? (
-                  <image
-                    href={tileAssetUrl(pt.tid)}
-                    x={px - hexSize * 1.02}
-                    y={py - hexSize * 1.02}
-                    width={hexSize * 2.04}
-                    height={hexSize * 2.04}
-                    preserveAspectRatio="xMidYMid slice"
-                    clipPath={clipId}
-                    className={isFoundation ? 'foundation-art' : undefined}
-                    onError={() => markTileFailed(pt.tid)}
-                    style={{ pointerEvents: 'none' }}
-                  />
+                {isFoundation ? (
+                  tileArtNode
                 ) : (
                   <g
-                    transform={`translate(${px}, ${py - hexSize * 0.13}) scale(${iconScale})`}
-                    style={{ opacity: isFoundation ? 0.55 : 1, pointerEvents: 'none' }}
+                    className={isJustMatured ? 'hex-mature-bloom' : undefined}
+                    data-matured-bloom={isJustMatured ? 'true' : undefined}
+                    style={{ pointerEvents: 'none' }}
                   >
-                    <TileArt tid={pt.tid} />
+                    {tileArtNode}
+                  </g>
+                )}
+
+                {isRiver && (
+                  <g clipPath={clipId} data-overlay="river-shimmer" style={{ pointerEvents: 'none' }}>
+                    <rect
+                      x={px - hexSize}
+                      y={py - hexSize}
+                      width={hexSize * 2}
+                      height={hexSize * 2}
+                      fill="url(#riverShimmerGrad)"
+                      className="river-shimmer"
+                    />
                   </g>
                 )}
 
@@ -659,7 +724,7 @@ export function HexBoard({
                   />
                 )}
 
-                {/* Layer 3: Tactical Telemetry (label pill + foundation countdown) */}
+                {/* Layer 3: Tactical Telemetry (label pill + foundation countdown ring) */}
                 {renderLabelPill(
                   px,
                   py,
@@ -668,11 +733,31 @@ export function HexBoard({
                 )}
 
                 {isFoundation && (
-                  <g style={{ pointerEvents: 'none' }}>
-                    <circle cx={px + hexSize * 0.42} cy={py - hexSize * 0.42} r={hexSize * 0.24} fill="#232B24" />
+                  <g data-overlay="foundation-ring" style={{ pointerEvents: 'none' }}>
+                    <circle cx={bx} cy={by} r={badgeR} fill="#232B24" />
+                    <circle
+                      cx={bx}
+                      cy={by}
+                      r={ringR}
+                      fill="none"
+                      stroke="rgba(253, 251, 246, 0.28)"
+                      strokeWidth={2}
+                    />
+                    <circle
+                      cx={bx}
+                      cy={by}
+                      r={ringR}
+                      fill="none"
+                      stroke="#E5A93C"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeDasharray={circ}
+                      strokeDashoffset={circ * (1 - frac)}
+                      transform={`rotate(-90 ${bx} ${by})`}
+                    />
                     <text
-                      x={px + hexSize * 0.42}
-                      y={py - hexSize * 0.41}
+                      x={bx}
+                      y={by + 0.3}
                       textAnchor="middle"
                       dominantBaseline="central"
                       fontSize={Math.max(7.2, hexSize * 0.24)}
@@ -713,6 +798,35 @@ export function HexBoard({
             </g>
           ))}
 
+          {/* Layer 3: Ecological Lock latch expanding ripples (450ms) */}
+          {lockRippleKeys &&
+            [...lockRippleKeys].map((rk) => {
+              const c = centers[rk];
+              if (!c) return null;
+              return (
+                <g key={`lock-ripple-${rk}`} data-overlay="lock-ripple" style={{ pointerEvents: 'none' }}>
+                  <circle
+                    cx={c.x}
+                    cy={c.y}
+                    r={hexSize * 0.9}
+                    fill="none"
+                    stroke="#2E9E5B"
+                    strokeWidth={3.5}
+                    className="lock-ripple-ring"
+                  />
+                  <circle
+                    cx={c.x}
+                    cy={c.y}
+                    r={hexSize * 0.72}
+                    fill="none"
+                    stroke="#E5A93C"
+                    strokeWidth={2.5}
+                    className="lock-ripple-ring-inner"
+                  />
+                </g>
+              );
+            })}
+
           {/* Layer 3: Partner Ghost (#2563EB), Tutor TIP (#D97706), and Your Staged Move */}
           {!state.scout && state.partnerGhost && centers[state.partnerGhost.k] && (
             <g style={{ pointerEvents: 'none' }} data-overlay="partner-ghost">
@@ -749,9 +863,9 @@ export function HexBoard({
                     {renderLabelPill(
                       x,
                       y,
-                      `${state.kidsMode ? 'BUDDY' : 'BOT'} · ${tShort(gTid, state.kidsMode)}`,
+                      `${state.kidsMode ? 'BUDDY' : 'BOT'}:${tShort(gTid, state.kidsMode)}`,
                       '#1D4ED8',
-                      Math.max(5.8, Math.round(hexSize * 0.18)),
+                      Math.max(5.4, Math.round(hexSize * 0.165)),
                     )}
                     {state.partnerGhost.type === 'BUY' && (
                       <g>
@@ -800,6 +914,7 @@ export function HexBoard({
                         stroke="#D97706"
                         strokeWidth={3.2}
                         strokeDasharray="6 3"
+                        className="tip-ring-pulse"
                       />
                       {tWebp ? (
                         <image

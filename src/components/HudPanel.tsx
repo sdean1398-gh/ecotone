@@ -1,5 +1,4 @@
 import {
-  CONTRACTS_V2,
   MODE_CONFIG,
   RESEARCH_NODE_ORDER,
   RESEARCH_NODES,
@@ -7,7 +6,7 @@ import {
   type GrantDef,
   type ScoreBreakdown,
 } from '../contracts';
-import { curUnit, ptUnit } from '../utils/labels';
+import { cName, curUnit, ptUnit, rName } from '../utils/labels';
 
 interface HudPanelProps {
   state: GameState;
@@ -63,7 +62,7 @@ export function HudPanel({
           id="hudScore"
           type="button"
           onClick={onOpenScoreCompare}
-          title="Tap for live score breakdown"
+          title={state.kidsMode ? 'Tap to see how your Points add up' : 'Tap for live score breakdown'}
           className="inline-flex items-center rounded-md border border-[#96C09A] bg-eco-bioSoft px-2 py-0.5 font-bold text-eco-primary hover:bg-eco-meadow tabular-nums"
         >
           {`You: ${scoreA.total} ${ptUnit(state.kidsMode)} ▾`}
@@ -80,7 +79,7 @@ export function HudPanel({
             id="hudRival"
             type="button"
             onClick={onOpenScoreCompare}
-            title="Tap to see why Rival has this score"
+            title={state.kidsMode ? 'Tap to compare with the Other Team' : 'Tap to see why Rival has this score'}
             className="inline-flex items-center rounded-md border border-[#D9A77A] bg-eco-hazardSoft px-2 py-0.5 font-bold text-[#8A3B08] hover:bg-[#EED9B7] tabular-nums"
           >
             {`${state.kidsMode ? 'Other' : 'Rival'}: ${scoreB.total} ▾`}
@@ -134,7 +133,7 @@ export function HudPanel({
           id="valBal"
           type="button"
           onClick={onOpenScoreCompare}
-          title="1.5x your lowest bar!"
+          title={state.kidsMode ? 'Bonus points for keeping all 3 bars even!' : '1.5x your lowest bar!'}
           className="whitespace-nowrap rounded-full border border-[#B9CEAA] bg-eco-meadow px-2 py-0.5 text-[10px] font-extrabold text-eco-primary hover:bg-[#CDE0BE] tabular-nums"
         >
           {state.kidsMode ? `Even +${scoreA.dBalance}` : `Bal +${scoreA.dBalance}`}
@@ -186,12 +185,13 @@ export function HudPanel({
             id="btnOpenResearch"
             type="button"
             onClick={onOpenResearch}
+            title={state.kidsMode ? 'Open Team Science Lab' : 'Open Parallel Team Lab'}
             className="flex flex-1 items-center justify-between rounded-md border border-[#8FC0CB] bg-eco-hydroSoft px-2 py-1 text-[10.5px] font-bold text-[#145360] hover:bg-[#D4E9EE]"
           >
-            <span>{`${state.kidsMode ? 'Lab' : 'Lab'}: ${doneResearchCount}/9`}</span>
+            <span>{`Lab: ${doneResearchCount}/9`}</span>
             <span className="rounded bg-[#C2E0E7] px-1.5 py-0.5 text-[9px] font-extrabold text-[#124854]">
               {state.research.stagedA
-                ? `Queued: ${state.research.stagedA}`
+                ? `${state.kidsMode ? 'Picked' : 'Queued'}: ${state.kidsMode ? rName(state.research.stagedA, true) : state.research.stagedA}`
                 : state.kidsMode
                   ? 'Science Lab'
                   : 'Research Tree'}
@@ -201,6 +201,7 @@ export function HudPanel({
             id="btnOpenContracts"
             type="button"
             onClick={onOpenContracts}
+            title={state.kidsMode ? 'Open Bonus Missions' : 'Open Strings-Attached Contracts'}
             className={`flex flex-1 items-center justify-between rounded-md border px-2 py-1 text-[10.5px] font-bold ${
               state.contracts.activeA
                 ? 'border-[#DFB968] bg-eco-techSoft text-[#7A500D] hover:bg-[#F5E6C4]'
@@ -212,7 +213,7 @@ export function HudPanel({
             {state.contracts.activeA ? (
               <>
                 <span className="truncate pr-1">
-                  {CONTRACTS_V2[state.contracts.activeA.id].name}
+                  {cName(state.contracts.activeA.id, state.kidsMode)}
                 </span>
                 <span className="shrink-0 rounded bg-[#F1DBA6] px-1.5 py-0.5 text-[9px] font-extrabold text-[#6E4609] tabular-nums">
                   {`${Math.max(0, state.contracts.activeA.deadlineTurn - state.turn + 1)}t left`}

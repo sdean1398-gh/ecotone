@@ -130,8 +130,12 @@ export function HandTray({
           }`}
         >
           {state.staged.accelerate
-            ? '⚡ Accelerated (3t → 2t, −3 Cr applied on Lock In)'
-            : '⚡ Speed Up Build (3t → 2t for +3 Cr)'}
+            ? state.kidsMode
+              ? '⚡ Faster Build (3t → 2t, −3 Coins)'
+              : '⚡ Accelerated (3t → 2t, −3 Cr applied on Lock In)'
+            : state.kidsMode
+              ? '⚡ Build Faster! (3t → 2t for 3 Coins)'
+              : '⚡ Speed Up Build (3t → 2t for +3 Cr)'}
         </button>
       )}
 

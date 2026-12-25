@@ -1,49 +1,40 @@
-# HANDOFF — Hour 2 Visual Overhaul (PAUSED at Phase 2, Branch B Green Checkpoint)
+# HANDOFF — Hour 2 Visual Overhaul (Phases 1 & 3 DONE; Phase 2 Art Pack & Phase 4 Pending Quota)
 
 ## Status
 - **Phase 1 DONE & committed:** `ab567c4` (`Hour 2 Phase 1: botanical theme, hex-masked WebP renderer, and verified 3-tile style test`).
-- **Phase 2 (Partial — Branch B) DONE:** Remaining UI modals/banners restyled to the warm botanical field-journal palette, terrain/cluster-glow/hazard-halo board layers wired, all 12 generated tiles + `soil` optimized to WebP (`13/31` live in `public/assets/`), all tests green.
-- **Phase 2 BLOCKER (Quota Still Cooling Down):** Single probe call to `generate_image` for `COM-B2` failed with:
-  `GenerateContent failed: generic::resource_exhausted: llm call failed within quota check: generic::resource_exhausted: Quota exceeded for model gemini-nano-banana-3: retry after 4h14m30.88450712s`
-  (probed at `2026-12-24T20:06:12-08:00`, so earliest estimated retry is ~`2026-12-25T00:21:00-08:00`).
-  No bypass attempted and no extra `generate_image` calls issued.
-- **Phase 3 & Phase 4:** NOT started (strictly gated on completing all 31 `.webp` assets in Phase 2).
+- **Phase 2 (Partial — Branch B) DONE & committed:** `e247d73` (`Hour 2 Phase 2 (partial): restyle modals/banners, optimize 12 tiles + soil, cluster glow`). `13/31` `.webp` assets live (`100.8 KB`).
+- **Phase 3 DONE (current commit):** Tactile motion keyframes (`matureBloom`, `lockLatchRipple`, `riverShimmer`, `tipRingPulse`, `prefers-reduced-motion`), maturation/lock ripple triggers, foundation circular countdown ring, tighter Partner Ghost label pill, `data-legal` / pan-drag guard verification, and full Tier 3 Primary School Mode (`Kids: ON`) plain-English copy audit across `ResearchModal`, `ContractsModal`, `HudPanel`, `MarketRibbon`, `HandTray`, and `App` toasts.
+- **Phase 2 Remaining Art Pack BLOCKER:** `gemini-nano-banana-3` quota cooling down (`retry after 4h14m30s` at `2026-12-24T20:06:12-08:00`, estimated reset ~`2026-12-25T00:21:00-08:00` / `16:21 MYT`). User approved proceeding with Phase 3 while keeping SVG fallbacks for the 11 remaining tiles.
+- **Phase 4:** Pending completion of the 18 remaining `.webp` assets and full 4-scene mobile/desktop QA screenshot review.
 
-## What Completed in Branch B
-1. **Full warm botanical field-journal restyling across all remaining components** (all element IDs, `data-*` attributes, and asserted text strings preserved):
-   - `TopBar.tsx`, `WelcomeModal.tsx` (with guarded `HAS_HERO_ASSET` banner hook), `EndMatchModal.tsx` (with guarded `HAS_MEDAL_ASSETS` 72x72 medallion hook), `ResearchModal.tsx`, `ContractsModal.tsx`, `ScoreCompareModal.tsx`, `FieldGuideModal.tsx`, `CoachBanner.tsx`, `TutorialBanner.tsx`, `TutorBanner.tsx`, `SpotlightTour.tsx`, and `#toast` in `App.tsx`.
-2. **Board Layer 1 & Layer 2 polish in `HexBoard.tsx`** (zero edits to `src/contracts.ts` or `src/engine/*`):
-   - Empty hexes adjacent to matured player tiles render restored `#DCE8D0` meadow wash (and will automatically switch to `terrain/meadow.webp` once generated).
-   - `TER-01`/`TER-02` and `HAZ-02` hook `terrain/river.webp` and `terrain/blight.webp` behind tile art once generated.
-   - Adjacent matured same-pillar (or universal-bridge) player tiles display soft connecting edge glow lines (`data-cluster-edge`).
-   - Unbuffered `HAZ-01` (matching `countUnbufferedHazards`) and `HAZ-02` render an outer dashed `#B45309` caution halo (`data-overlay="hazard-halo"`).
-   - `handlePointerDown` resets `suppressClickRef.current = false` on fresh single-pointer press.
-   - Runtime `onError` fallback added on terrain textures as well as tile WebPs.
-3. **Asset optimization (`scripts/optimize_assets.py`):**
-   - Processed **13 / 31** `.webp` assets into `public/assets/` at WebP quality `82`, **100.8 KB total** (`136K` on disk; budget `1228.8 KB` / `1.2 MB`).
-   - All 13 registered in `src/utils/assetRegistry.ts` (`HAS_HERO_ASSET = false`, `HAS_MEDAL_ASSETS = false`).
-4. **Screenshot helper (`scripts/shot.mjs`):**
-   - Updated to scroll to `(0, 0)` before capture, verify HTTP 200 on all 13 live `.webp` URLs, and fail on console or HTTP >= 400 errors.
+## What Completed in Phase 3
+1. **Tactile Motion & Reduced Motion (`src/index.css`):**
+   - `matureBloom` (`320ms cubic-bezier(0.34, 1.56, 0.64, 1)` clearing sepia blueprint filter into full color with `0.92 -> 1.06 -> 1` spring).
+   - `lockLatchRipple` (`450ms ease-out`, outer `#2E9E5B` + inner `#E5A93C` rings with 70ms offset).
+   - `riverShimmer` (`6s ease-in-out infinite` translucent light sheen across `TER-01`/`TER-02`).
+   - `tipRingPulse` (`1.6s` pulsing Tutor `TIP` hex outline).
+   - `@media (prefers-reduced-motion: reduce)` disables all motion/transition classes above.
+2. **Maturation Bloom & Lock Ripple Triggers (`src/App.tsx`, `src/components/HexBoard.tsx`):**
+   - `justMaturedKeys` (400ms) and `lockRippleKeys` (540ms) computed from `events.maturedKeys` without modifying `src/engine/*` or `src/contracts.ts`, cleared on mode changes and tutorial start.
+   - Clipped `riverShimmerGrad` sheen on `TER-01` and `TER-02` (`data-overlay="river-shimmer"`).
+   - SVG fallback `<TileArt>` now receives `.foundation-art` blueprint styling too.
+   - Foundation countdown badge upgraded with circular SVG progress ring (`data-overlay="foundation-ring"`).
+   - Partner Ghost pill tightened (`BOT:<short>` / `BUDDY:<short>`, `0.165 * hexSize`) to stay cleanly inside the dashed blue hex rim at `390×844`.
+   - `data-legal="true"` added to legal hexes for deterministic Playwright drag-guard testing.
+3. **Tier 3 Primary School Mode (`Kids: ON`) Audit (`src/utils/labels.ts`, `ResearchModal.tsx`, `ContractsModal.tsx`, `HudPanel.tsx`, `MarketRibbon.tsx`, `HandTray.tsx`, `App.tsx`):**
+   - Added Kids translators for all 3 research tracks, all 9 research nodes (names, effects, prereqs, lock reasons), and all 6 contracts (names, descriptions, progress strings).
+   - Simplified `ResearchModal` (`Team Science Lab`, `Water Lab`/`Nature Lab`/`Clean Tech Lab`, `Learn (−N Coins)`, `PICKED`, `FIRST TEAM!`, `TIED (Free)`, `Other Team Only`), `ContractsModal` (`Bonus Missions`, `ACTIVE MISSION`, `Take Mission (+N Coins)`, `Win`/`Miss` `Pts`, `Past Missions`), `HudPanel` active contract label/tooltips, `MarketRibbon` Lab Drawer (`Lab Lock`, `Wait Nt`, no `+R`), `HandTray` `#btnAccelerate`, and `App` research/contract toasts.
+4. **Gate 3 Playwright Spec (`tests/e2e/hour2-phase3.spec.ts`):**
+   - Basin `390×844` pan-drag guard: dragging `> 8px` starting on a legal hex pans (`panX !== 0`) with `staged === null`; resetting and tapping stages cleanly.
+   - Confirms `river-shimmer` overlays render, `prefers-reduced-motion: reduce` sets `animationName === 'none'`, and committing a tile renders `foundation-ring`.
+   - Audits `Kids: ON` copy inside `#researchModal` and `#contractsModal`, signs a mission, verifies `#activeContractCard` and `#btnOpenContracts`, and asserts zero console/page errors.
 
-## Asset Inventory (13 / 31 Live in `public/assets/`, 100.8 KB)
+## Asset Inventory (13 / 31 Live in `public/assets/`, 100.8 KB / 1.2 MB Budget)
+Committed in `ab567c4` and `e247d73` (all WebP Q=82):
+- **Tiles (12 / 23):** `TER-01`, `TER-02`, `TER-03`, `HAZ-01`, `HAZ-02`, `COM-H1`, `COM-H2`, `COM-B1`, `COM-T1`, `COM-T2`, `SCA-H2`, `SCA-B1`.
+- **Terrain (1 / 4):** `soil`.
 
-| Asset | Dim | Size | Budget | Q |
-| :--- | :--- | ---: | ---: | ---: |
-| `tiles/TER-01.webp` | 256×256 | 8.7 KB | 25 KB | 82 |
-| `tiles/TER-02.webp` | 256×256 | 8.5 KB | 25 KB | 82 |
-| `tiles/TER-03.webp` | 256×256 | 10.8 KB | 25 KB | 82 |
-| `tiles/HAZ-01.webp` | 256×256 | 6.6 KB | 25 KB | 82 |
-| `tiles/HAZ-02.webp` | 256×256 | 7.3 KB | 25 KB | 82 |
-| `tiles/COM-H1.webp` | 256×256 | 8.6 KB | 25 KB | 82 |
-| `tiles/COM-H2.webp` | 256×256 | 7.7 KB | 25 KB | 82 |
-| `tiles/COM-B1.webp` | 256×256 | 7.0 KB | 25 KB | 82 |
-| `tiles/COM-T1.webp` | 256×256 | 8.2 KB | 25 KB | 82 |
-| `tiles/COM-T2.webp` | 256×256 | 7.6 KB | 25 KB | 82 |
-| `tiles/SCA-H2.webp` | 256×256 | 8.0 KB | 25 KB | 82 |
-| `tiles/SCA-B1.webp` | 256×256 | 10.8 KB | 25 KB | 82 |
-| `terrain/soil.webp` | 256×256 | 1.1 KB | 20 KB | 82 |
-
-## 18 Remaining Assets to Generate (After Quota Resets)
+## 18 Remaining Assets to Generate (Once Quota Resets)
 Generate in small batches of 3–4 calls using the **verbatim Global Style Suffix** from `ART_DIRECTION.md` for all tiles, and save raw files to `scripts/raw_assets/`:
 - **11 Tiles** (`scripts/raw_assets/tiles/<ID>.jpg`, 1:1):
   `COM-B2`, `SCA-H1`, `SCA-B2`, `SCA-T1`, `SCA-T2`, `RES-H1`, `RES-H2`, `RES-B1`, `RES-B2`, `RES-T1`, `RES-T2`
@@ -55,15 +46,14 @@ Generate in small batches of 3–4 calls using the **verbatim Global Style Suffi
   `medal-bronze`, `medal-silver`, `medal-gold`
 
 ## Verification Results (Current Working Tree)
-- **Vitest (`npm run test:unit`):** `3 passed (3)` files, `25 passed (25)` tests (`daily.test.ts` 4, `basin.test.ts` 8, `engine.test.ts` 13).
-- **Production build (`npm run build`):** `tsc -b && vite build` passed (`index-CeNdn2y9.css 25.80 kB`, `index-ldiii39L.js 297.22 kB`).
-- **Playwright (`npm run test:e2e -- --workers=1`):** `6 passed (6)` in 14.4s (zero console errors).
-- **Screenshot & Live Asset Check:** `screenshots/phase2-partial-board.png` captured at `390×844` (Turn 6/13 Watershed): all 13/13 `.webp` URLs returned HTTP 200, `clusterEdges: 4`, `hazardHalos: 0` (both factories buffered), zero console/HTTP errors, TopBar unclipped.
-- **Minor visual note for Phase 4:** On `390×844`, the `BOT · Sensors` ghost label pill slightly extends past the blue dashed hex rim — tighten label font/padding slightly during Phase 4 QA.
+- **Rules Guardrail:** `git diff --name-only src/contracts.ts src/engine/` is empty.
+- **Vitest (`npm run test:unit`):** `3 passed (3)` files, `25 passed (25)` tests (`engine.test.ts` 13, `basin.test.ts` 8, `daily.test.ts` 4).
+- **Production build (`npm run build`):** `tsc -b && vite build` passed (`index-CEC4y8sj.css 27.02 kB`, `index-B10vx3i9.js 303.80 kB`).
+- **Playwright (`npm run test:e2e -- --workers=1`):** `7 passed (7)` in `14.6s` (zero console errors).
 
-## Resume Steps (Once Quota Resets)
+## Resume Steps (Once Image Quota Resets)
 1. Probe `generate_image` once (`COM-B2`), then generate the remaining 17 assets in batches of 3–4 into `scripts/raw_assets/{tiles,terrain,ui}/`.
 2. Run `python3 scripts/optimize_assets.py --expect-all` (verify 31 files, all budgets met, total `< 1.2 MB`).
 3. Enable all 23 tile IDs, all 4 terrain types, `HAS_HERO_ASSET = true`, and `HAS_MEDAL_ASSETS = true` in `src/utils/assetRegistry.ts`.
-4. Add `tests/e2e/hour2-assets.spec.ts` (verify all 31 `.webp` assets return HTTP 200 and decode with `naturalWidth > 0`, zero 404s/console errors), run `npm run test:unit && npm run build && npm run test:e2e`, and commit Phase 2.
-5. Proceed strictly in order to Phase 3 (tactile animations, Basin pan-drag guard test, Tier 3 Kids Mode copy audit) and Phase 4 (4-scene mobile/desktop QA screenshots & final `HANDOFF_HOUR2.md`).
+4. Add `tests/e2e/hour2-assets.spec.ts` (all 31 `.webp` assets HTTP 200 & `naturalWidth > 0`, zero 404s/console errors), run `npm run test:unit && npm run build && npm run test:e2e -- --workers=1`, and commit Phase 2.
+5. Run **Phase 4**: capture and inspect all 4 scenes at `390×844` and `1280×800` against the 5-Expert Visual QA Rubric (including verifying the tightened `BOT:<short>` ghost pill and Tier 3 Kids modal screenshots), write final `HANDOFF_HOUR2.md`, and commit.

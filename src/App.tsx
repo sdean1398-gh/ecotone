@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CONTRACTS_V2,
   DIFF_LABELS,
   PILLAR_NAME,
   RESEARCH_NODE_ORDER,
@@ -33,7 +32,7 @@ import { getMedalTier, scoreBoard } from './engine/scoring';
 import { getTodayDateString } from './engine/rng';
 import { useAudioFoley } from './hooks/useAudioFoley';
 import { getDailySummary, recordDailyCompletion } from './utils/dailyStorage';
-import { curUnit, tFact, tName } from './utils/labels';
+import { cName, curUnit, rName, tFact, tName } from './utils/labels';
 import { copyTextToClipboard, formatShareCard } from './utils/shareCard';
 import { CoachBanner } from './components/CoachBanner';
 import { ContractsModal } from './components/ContractsModal';
@@ -77,9 +76,13 @@ export default function App() {
   const [endModalOpen, setEndModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [popups, setPopups] = useState<MaturationPopup[]>([]);
+  const [justMaturedKeys, setJustMaturedKeys] = useState<ReadonlySet<HexKey>>(() => new Set());
+  const [lockRippleKeys, setLockRippleKeys] = useState<ReadonlySet<HexKey>>(() => new Set());
   const [viewport, setViewport] = useState<ViewportState>({ zoom: 1, panX: 0, panY: 0 });
   const [dailySummary, setDailySummary] = useState(() => getDailySummary(getTodayDateString()));
   const toastTimerRef = useRef<number | null>(null);
+  const matureTimerRef = useRef<number | null>(null);
+  const lockRippleTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -195,6 +198,10 @@ export default function App() {
       setEndModalOpen(false);
       setScoreModalOpen(false);
       setPopups([]);
+      if (matureTimerRef.current) window.clearTimeout(matureTimerRef.current);
+      if (lockRippleTimerRef.current) window.clearTimeout(lockRippleTimerRef.current);
+      setJustMaturedKeys(new Set());
+      setLockRippleKeys(new Set());
       setState((prev) =>
         createNewGame(mode, { kidsMode: prev.kidsMode, rivalDiff: prev.rivalDiff }),
       );
@@ -205,6 +212,10 @@ export default function App() {
   const startSpotlightTour = useCallback(() => {
     setWelcomeOpen(false);
     setEndModalOpen(false);
+    if (matureTimerRef.current) window.clearTimeout(matureTimerRef.current);
+    if (lockRippleTimerRef.current) window.clearTimeout(lockRippleTimerRef.current);
+    setJustMaturedKeys(new Set());
+    setLockRippleKeys(new Set());
     setState((prev) => createTutorialGame(1, prev.kidsMode, prev.rivalDiff));
     setTourActive(true);
     setTourIdx(0);
@@ -449,6 +460,18 @@ export default function App() {
     if (events.maturedKeys.length > 0) {
       sfx.mature();
       spawnPopups(next, events.maturedKeys);
+      setJustMaturedKeys(new Set(events.maturedKeys));
+      if (matureTimerRef.current) window.clearTimeout(matureTimerRef.current);
+      matureTimerRef.current = window.setTimeout(() => setJustMaturedKeys(new Set()), 400);
+
+      const completedLockKeys = events.maturedKeys.filter(
+        (k) => (next.boardA.grid[k]?.resolvedLocks.length ?? 0) > 0,
+      );
+      if (completedLockKeys.length > 0) {
+        setLockRippleKeys(new Set(completedLockKeys));
+        if (lockRippleTimerRef.current) window.clearTimeout(lockRippleTimerRef.current);
+        lockRippleTimerRef.current = window.setTimeout(() => setLockRippleKeys(new Set()), 540);
+      }
     } else {
       sfx.snap();
     }
@@ -506,9 +529,12 @@ export default function App() {
         const next = stageResearchNode(prev, nodeId);
         if (nodeId) {
           const def = RESEARCH_NODES[nodeId];
-          showToast(`Lab queued: ${def.id} ${def.name} (−${def.costPerTurn} ${curUnit(prev.kidsMode)} on Lock In)`);
+          const label = prev.kidsMode ? rName(nodeId, true) : `${def.id} ${def.name}`;
+          showToast(
+            `${prev.kidsMode ? 'Picked' : 'Lab queued'}: ${label} (−${def.costPerTurn} ${curUnit(prev.kidsMode)} on ${prev.kidsMode ? 'Next Turn' : 'Lock In'})`,
+          );
         } else {
-          showToast('Lab step canceled');
+          showToast(prev.kidsMode ? 'Science project canceled' : 'Lab step canceled');
         }
         return next;
       });
@@ -523,14 +549,14 @@ export default function App() {
         if (!prev.contracts) return prev;
         const check = canSignContract(prev.contracts, 'A', contractId, prev.turn);
         if (!check.ok) {
-          showToast(check.reason ?? 'Cannot sign contract');
+          showToast(check.reason ?? (prev.kidsMode ? "Can't take this mission yet" : 'Cannot sign contract'));
           return prev;
         }
         const contracts = cloneContractsState(prev.contracts);
         const upfront = signContract(contracts, 'A', contractId, prev.boardA, prev.turn);
         const next = withUpdatedGhost({ ...prev, contracts, creditsA: prev.creditsA + upfront }, prev.partnerPivot);
         showToast(
-          `Signed ${CONTRACTS_V2[contractId].name}! +${upfront} ${curUnit(prev.kidsMode)} upfront received.`,
+          `${prev.kidsMode ? 'Took mission' : 'Signed'} ${cName(contractId, prev.kidsMode)}! +${upfront} ${curUnit(prev.kidsMode)} ${prev.kidsMode ? 'received now' : 'upfront received'}.`,
         );
         return next;
       });
@@ -629,6 +655,8 @@ export default function App() {
       <HexBoard
         state={state}
         popups={popups}
+        justMaturedKeys={justMaturedKeys}
+        lockRippleKeys={lockRippleKeys}
         onHexClick={handleHexClick}
         onViewportChange={setViewport}
         enableZoomPan={state.tier === 'basin'}

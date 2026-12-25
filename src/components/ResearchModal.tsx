@@ -1,10 +1,11 @@
 import {
   RESEARCH_NODES,
   type GameState,
+  type PlayablePillar,
   type ResearchNodeId,
 } from '../contracts';
 import { canResearchNode } from '../engine/research';
-import { curUnit } from '../utils/labels';
+import { curUnit, rEffect, rName, rPrereqList, rReasonLabel, rTrackLabel } from '../utils/labels';
 
 interface ResearchModalProps {
   open: boolean;
@@ -13,16 +14,17 @@ interface ResearchModalProps {
   onClose: () => void;
 }
 
-const TRACKS: { key: 'H' | 'B' | 'T'; label: string; color: string; nodes: ResearchNodeId[] }[] = [
-  { key: 'H', label: 'Hydrology', color: 'text-[#145360] border-[#8FC0CB] bg-eco-hydroSoft/70', nodes: ['R-H0', 'R-H1', 'R-H2'] },
-  { key: 'B', label: 'Biota', color: 'text-eco-primary border-[#96C09A] bg-eco-bioSoft/70', nodes: ['R-B0', 'R-B1', 'R-B2'] },
-  { key: 'T', label: 'Green Tech', color: 'text-[#7A500D] border-[#DFB968] bg-eco-techSoft/75', nodes: ['R-T0', 'R-T1', 'R-T2'] },
+const TRACKS: { key: PlayablePillar; color: string; nodes: ResearchNodeId[] }[] = [
+  { key: 'H', color: 'text-[#145360] border-[#8FC0CB] bg-eco-hydroSoft/70', nodes: ['R-H0', 'R-H1', 'R-H2'] },
+  { key: 'B', color: 'text-eco-primary border-[#96C09A] bg-eco-bioSoft/70', nodes: ['R-B0', 'R-B1', 'R-B2'] },
+  { key: 'T', color: 'text-[#7A500D] border-[#DFB968] bg-eco-techSoft/75', nodes: ['R-T0', 'R-T1', 'R-T2'] },
 ];
 
 export function ResearchModal({ open, state, onStageNode, onClose }: ResearchModalProps) {
   if (!open || !state.research) return null;
   const r = state.research;
-  const unit = curUnit(state.kidsMode);
+  const kids = state.kidsMode;
+  const unit = curUnit(kids);
   const availCr = state.creditsA + 1;
 
   return (
@@ -31,10 +33,12 @@ export function ResearchModal({ open, state, onStageNode, onClose }: ResearchMod
         <div className="mb-2 flex items-center justify-between border-b-2 border-eco-hydro pb-2">
           <div>
             <h2 className="m-0 text-[16px] font-extrabold text-eco-primary">
-              Parallel Team Lab (9 Nodes)
+              {kids ? 'Team Science Lab (9 Projects)' : 'Parallel Team Lab (9 Nodes)'}
             </h2>
             <p className="m-0 text-[10.5px] text-eco-muted">
-              1 team lab step/turn without sacrificing tile placement. 3-turn exclusivity + max-1 Landmark cap.
+              {kids
+                ? 'Pick 1 science project each turn AND still place a tile! Each special landmark can be built once.'
+                : '1 team lab step/turn without sacrificing tile placement. 3-turn exclusivity + max-1 Landmark cap.'}
             </p>
           </div>
           <button
@@ -48,14 +52,18 @@ export function ResearchModal({ open, state, onStageNode, onClose }: ResearchMod
         </div>
 
         <div className="mb-2 flex items-center justify-between rounded-lg border border-[#8FC0CB] bg-eco-hydroSoft px-2.5 py-1.5 text-[11px] font-bold text-[#145360]">
-          <span>{`Budget (incl. +1 ${unit} stipend): ${availCr} ${unit}`}</span>
+          <span>
+            {kids
+              ? `Team Coins (with +1 free Coin): ${availCr} ${unit}`
+              : `Budget (incl. +1 ${unit} stipend): ${availCr} ${unit}`}
+          </span>
           {r.stagedA && (
             <button
               type="button"
               onClick={() => onStageNode(null)}
               className="rounded border border-[#8FC0CB] bg-eco-surface px-2 py-0.5 text-[10px] font-extrabold text-[#145360] hover:bg-[#D2E8EE]"
             >
-              {`Cancel ${r.stagedA}`}
+              {`Cancel ${kids ? rName(r.stagedA, true) : r.stagedA}`}
             </button>
           )}
         </div>
@@ -64,7 +72,7 @@ export function ResearchModal({ open, state, onStageNode, onClose }: ResearchMod
           {TRACKS.map((track) => (
             <div key={track.key} className={`rounded-xl border p-2 ${track.color}`}>
               <div className="mb-1.5 text-[11px] font-extrabold uppercase tracking-wide">
-                {track.label}
+                {rTrackLabel(track.key, kids)}
               </div>
               <div className="flex flex-col gap-1.5">
                 {track.nodes.map((nodeId) => {
@@ -97,9 +105,17 @@ export function ResearchModal({ open, state, onStageNode, onClose }: ResearchMod
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex flex-wrap items-center gap-1">
-                            <span className="font-extrabold text-eco-ink">{`${def.id} ${def.name}`}</span>
+                            <span className="font-extrabold text-eco-ink">
+                              {kids ? rName(nodeId, true) : `${def.id} ${def.name}`}
+                            </span>
                             <span className="rounded bg-eco-bg px-1.5 py-0.5 text-[9px] font-bold text-eco-muted">
-                              {def.labTurns === 2 ? `2t · ${def.costPerTurn}/t` : `1t · ${def.totalCost} ${unit}`}
+                              {def.labTurns === 2
+                                ? kids
+                                  ? `2 turns · ${def.costPerTurn} ${unit}/t`
+                                  : `2t · ${def.costPerTurn}/t`
+                                : kids
+                                  ? `1 turn · ${def.totalCost} ${unit}`
+                                  : `1t · ${def.totalCost} ${unit}`}
                             </span>
                             {doneA && (
                               <span className="rounded bg-eco-bio px-1.5 py-0.5 text-[9px] font-extrabold text-[#FDFBF6]">
@@ -108,39 +124,43 @@ export function ResearchModal({ open, state, onStageNode, onClose }: ResearchMod
                             )}
                             {isQueued && (
                               <span className="rounded bg-eco-hydro px-1.5 py-0.5 text-[9px] font-extrabold text-[#FDFBF6]">
-                                QUEUED
+                                {kids ? 'PICKED' : 'QUEUED'}
                               </span>
                             )}
                             {!doneA && progA.progress > 0 && (
                               <span className="rounded bg-[#F1DBA6] px-1.5 py-0.5 text-[9px] font-extrabold text-[#6E4609]">
-                                {`PROGRESS ${progA.progress}/${def.labTurns}`}
+                                {`${kids ? 'STEP' : 'PROGRESS'} ${progA.progress}/${def.labTurns}`}
                               </span>
                             )}
                             {fm === 'A' && (
                               <span className="rounded bg-eco-hydroSoft px-1.5 py-0.5 text-[9px] font-extrabold text-[#145360]">
-                                FIRST MOVER
+                                {kids ? 'FIRST TEAM!' : 'FIRST MOVER'}
                               </span>
                             )}
                             {fm === 'TIE' && (
                               <span className="rounded bg-eco-bg px-1.5 py-0.5 text-[9px] font-extrabold text-eco-ink">
-                                TIE (0 Royalty)
+                                {kids ? 'TIED (Free)' : 'TIE (0 Royalty)'}
                               </span>
                             )}
                             {rivalExclLeft > 0 && (
                               <span className="rounded bg-eco-hazardSoft px-1.5 py-0.5 text-[9px] font-extrabold text-[#8A3B08]">
-                                {`Rival Excl: ${rivalExclLeft}t left`}
+                                {kids
+                                  ? `Other Team Only: ${rivalExclLeft}t`
+                                  : `Rival Excl: ${rivalExclLeft}t left`}
                               </span>
                             )}
                             {openLicensed && (
                               <span className="rounded bg-eco-techSoft px-1.5 py-0.5 text-[9px] font-extrabold text-[#7A500D]">
-                                {`Open (+${def.royalty} ${unit} Royalty)`}
+                                {kids
+                                  ? `Open (+${def.royalty} ${unit} fee)`
+                                  : `Open (+${def.royalty} ${unit} Royalty)`}
                               </span>
                             )}
                           </div>
-                          <div className="mt-0.5 text-[10px] text-eco-muted">{def.effect}</div>
+                          <div className="mt-0.5 text-[10px] text-eco-muted">{rEffect(nodeId, kids)}</div>
                           {def.prereqs.length > 0 && (
                             <div className="mt-0.5 text-[9.5px] font-semibold text-eco-muted">
-                              {`Requires: ${def.prereqs.join(' + ')}`}
+                              {`${kids ? 'Learn first' : 'Requires'}: ${rPrereqList(def.prereqs, kids)}`}
                             </div>
                           )}
                         </div>
@@ -162,8 +182,8 @@ export function ResearchModal({ open, state, onStageNode, onClose }: ResearchMod
                             {isQueued
                               ? 'Cancel'
                               : check.ok
-                                ? `Fund (−${def.costPerTurn} ${unit})`
-                                : check.reason ?? 'Locked'}
+                                ? `${kids ? 'Learn' : 'Fund'} (−${def.costPerTurn} ${unit})`
+                                : rReasonLabel(check.reason, def.prereqs, kids)}
                           </button>
                         )}
                       </div>

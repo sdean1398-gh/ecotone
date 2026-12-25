@@ -9,7 +9,7 @@ import {
 } from '../contracts';
 import { getMarketPrice } from '../engine/market';
 import { getResTileAccess } from '../engine/research';
-import { curUnit, tShort } from '../utils/labels';
+import { curUnit, rName, tShort } from '../utils/labels';
 
 interface MarketRibbonProps {
   state: GameState;
@@ -106,6 +106,7 @@ export function MarketRibbon({ state, onSelectMarketTile }: MarketRibbonProps) {
                 const isMatch = Boolean(
                   lock && (TILES[tid].universalBridge || lock.legal.includes(tid)) && access.available,
                 );
+                const reqNode = TILES[tid].researchNode;
 
                 return (
                   <button
@@ -113,6 +114,13 @@ export function MarketRibbon({ state, onSelectMarketTile }: MarketRibbonProps) {
                     type="button"
                     data-mkt={tid}
                     disabled={disabled}
+                    title={
+                      access.reason === 'LOCKED' && reqNode
+                        ? state.kidsMode
+                          ? `Learn "${rName(reqNode, true)}" in Science Lab first`
+                          : `Research ${reqNode} first`
+                        : undefined
+                    }
                     onClick={() =>
                       onSelectMarketTile(
                         tid,
@@ -136,10 +144,14 @@ export function MarketRibbon({ state, onSelectMarketTile }: MarketRibbonProps) {
                       {access.reason === 'LANDMARK_CAP'
                         ? 'BUILT 1/1'
                         : access.reason === 'EXCLUSIVE'
-                          ? `Excl ${access.exclusiveTurnsLeft}t`
+                          ? state.kidsMode
+                            ? `Wait ${access.exclusiveTurnsLeft}t`
+                            : `Excl ${access.exclusiveTurnsLeft}t`
                           : access.reason === 'LOCKED'
-                            ? TILES[tid].researchNode
-                            : `${access.totalCost} ${curUnit(state.kidsMode)}${access.royaltyAmount > 0 ? ' +R' : ''}`}
+                            ? state.kidsMode
+                              ? 'Lab Lock'
+                              : reqNode
+                            : `${access.totalCost} ${curUnit(state.kidsMode)}${!state.kidsMode && access.royaltyAmount > 0 ? ' +R' : ''}`}
                     </span>
                   </button>
                 );
