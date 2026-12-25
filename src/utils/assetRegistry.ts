@@ -3,7 +3,7 @@ import type { TileId } from '../contracts';
 export type TerrainType = 'soil' | 'river' | 'blight' | 'meadow';
 export type MedalSlug = 'bronze' | 'silver' | 'gold';
 
-// All 23 playable tiles + soil terrain live (7 terrain/UI assets remaining)
+// Complete Hour 2 art pack: 23 playable tiles + 4 terrain + welcome hero + 3 medallions (31 WebP assets)
 export const AVAILABLE_TILE_ASSETS: ReadonlySet<TileId> = new Set<TileId>([
   'TER-01',
   'TER-02',
@@ -32,10 +32,13 @@ export const AVAILABLE_TILE_ASSETS: ReadonlySet<TileId> = new Set<TileId>([
 
 export const AVAILABLE_TERRAIN_ASSETS: ReadonlySet<TerrainType> = new Set<TerrainType>([
   'soil',
+  'river',
+  'blight',
+  'meadow',
 ]);
 
-export const HAS_HERO_ASSET = false;
-export const HAS_MEDAL_ASSETS = false;
+export const HAS_HERO_ASSET = true;
+export const HAS_MEDAL_ASSETS = true;
 
 export function tileAssetUrl(tid: TileId): string {
   return `/assets/tiles/${tid}.webp`;
