@@ -61,7 +61,20 @@ export function CornerSprig({
   );
 }
 
-export type GlyphKind = 'H' | 'B' | 'T' | 'compass' | 'coin' | 'bot' | 'flask' | 'scroll';
+export type GlyphKind =
+  | 'H'
+  | 'B'
+  | 'T'
+  | 'compass'
+  | 'coin'
+  | 'bot'
+  | 'flask'
+  | 'scroll'
+  | 'menu'
+  | 'eye'
+  | 'award'
+  | 'bulb'
+  | 'undo';
 
 export function PillarGlyph({
   kind,
@@ -164,6 +177,57 @@ export function PillarGlyph({
           />
           <path d="M5.2 5.8H11M5.2 8.2H11M5.2 10.6H8.6" stroke="#264B34" strokeWidth="1.2" strokeLinecap="round" />
           <circle cx="11.2" cy="11.2" r="1.4" fill="#C88A24" />
+        </svg>
+      );
+    case 'menu':
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" className={`shrink-0 ${className}`}>
+          <path d="M2.5 4.2H13.5M2.5 8H13.5M2.5 11.8H13.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        </svg>
+      );
+    case 'eye':
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" className={`shrink-0 ${className}`}>
+          <path
+            d="M1.6 8C2.9 5.2 5.3 3.7 8 3.7C10.7 3.7 13.1 5.2 14.4 8C13.1 10.8 10.7 12.3 8 12.3C5.3 12.3 2.9 10.8 1.6 8Z"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+          <circle cx="8" cy="8" r="2.1" fill="currentColor" />
+        </svg>
+      );
+    case 'award':
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" className={`shrink-0 ${className}`}>
+          <circle cx="8" cy="6.2" r="4" fill="#FBF3E0" stroke="#9A6814" strokeWidth="1.35" />
+          <path d="M5.6 9.5L4.6 14L8 12.2L11.4 14L10.4 9.5" stroke="#9A6814" strokeWidth="1.3" strokeLinejoin="round" fill="#E5A93C" fillOpacity="0.45" />
+          <circle cx="8" cy="6.2" r="1.4" fill="#C88A24" />
+        </svg>
+      );
+    case 'bulb':
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" className={`shrink-0 ${className}`}>
+          <path
+            d="M8 1.8C5.4 1.8 3.5 3.6 3.5 6C3.5 7.7 4.4 8.9 5.4 9.8C5.8 10.2 6.1 10.8 6.1 11.4H9.9C9.9 10.8 10.2 10.2 10.6 9.8C11.6 8.9 12.5 7.7 12.5 6C12.5 3.6 10.6 1.8 8 1.8Z"
+            fill="#FDE68A"
+            stroke="#9A6814"
+            strokeWidth="1.35"
+            strokeLinejoin="round"
+          />
+          <path d="M6.2 13.5H9.8M6.8 11.4V12.5H9.2V11.4" stroke="#9A6814" strokeWidth="1.25" strokeLinecap="round" />
+        </svg>
+      );
+    case 'undo':
+      return (
+        <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" className={`shrink-0 ${className}`}>
+          <path d="M5.4 4.2L2.4 7.2L5.4 10.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M2.8 7.2H9.2C11.5 7.2 13.2 8.7 13.2 10.8C13.2 12 12.6 12.9 11.8 13.4"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
         </svg>
       );
   }

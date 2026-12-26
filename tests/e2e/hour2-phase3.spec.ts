@@ -63,8 +63,10 @@ test('Hour 2 Phase 3: Basin pan-drag guard, tactile overlays, reduced-motion, an
   expect(ringCount).toBeGreaterThan(0);
 
   // Tier 3 Primary School Mode audit
+  await page.locator('#btnMenu').click();
   await page.locator('#btnKids').click();
   await expect(page.locator('#btnKids')).toHaveText('Kids: ON');
+  await page.locator('#btnCloseMenu').click();
 
   // Research modal in Kids Mode
   await page.locator('#btnOpenResearch').click();

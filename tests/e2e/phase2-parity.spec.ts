@@ -43,13 +43,12 @@ for (const vp of VIEWPORTS) {
     await page.locator('#btnWelcomeKids').click();
     await expect(page.locator('#btnWelcomeKids')).toHaveText('ON');
     await expect(page.locator('#welcomeGoalBox')).toContainText('Robot Buddy');
-    await expect(page.locator('#btnKids')).toHaveText('Kids: ON');
     await expect(page.locator('#btnTutor')).toHaveText('Help Me!');
     await expect(page.locator('#btnCommit')).toHaveText('GO! NEXT TURN');
 
     // Toggle back to Standard and start 6-step Spotlight UI Tour
     await page.locator('#btnWelcomeKids').click();
-    await expect(page.locator('#btnKids')).toHaveText('Kids: OFF');
+    await expect(page.locator('#btnTutor')).toHaveText('Tutor');
     await page.locator('#btnStartTutorial').click();
 
     for (let step = 1; step <= 6; step++) {
@@ -87,11 +86,17 @@ for (const vp of VIEWPORTS) {
     expect(g?.tutorial.active).toBe(false);
     await assertNoOverflow(page);
 
-    // Check SFX/Mute, Scout, Pivot Bot, Score Compare modal, and Guide modal
+    // Check SFX/Mute, Kids indicator, Guide inside MatchMenuDrawer, plus Scout, Pivot Bot, and Score Compare modal
+    await page.locator('#btnMenu').click();
+    await expect(page.locator('#matchMenuDrawer')).toBeVisible();
+    await expect(page.locator('#btnKids')).toHaveText('Kids: OFF');
     await page.locator('#btnMute').click();
     await expect(page.locator('#btnMute')).toHaveText('Mute');
     await page.locator('#btnMute').click();
     await expect(page.locator('#btnMute')).toHaveText('SFX');
+    await page.locator('#btnGuide').click();
+    await expect(page.locator('#fieldGuideModal')).toBeVisible();
+    await page.locator('#btnCloseGuide').click();
 
     await page.locator('#btnScout').click();
     expect(await page.evaluate(() => window.game?.scout)).toBe(true);
@@ -102,10 +107,6 @@ for (const vp of VIEWPORTS) {
     await page.locator('#hudScore').click();
     await expect(page.locator('#scoreCompareModal')).toBeVisible();
     await page.locator('#btnCloseModal').click();
-
-    await page.locator('#btnGuide').click();
-    await expect(page.locator('#fieldGuideModal')).toBeVisible();
-    await page.locator('#btnCloseGuide').click();
 
     expect(errors).toEqual([]);
   });
@@ -141,6 +142,7 @@ test('Full Tier 1 Site (8 turns) and Tier 2 Watershed (13 turns) reach Medal scr
   await page.locator('#btnCloseEndModal').click();
 
   // Switch to Tier 2: Watershed (37 hexes, 13 turns, 6-slot dynamic market, 3 public grants)
+  await page.locator('#btnMenu').click();
   await page.locator('#btnModeWater').click();
   snap = await page.evaluate(() => window.game!);
   expect(snap.mode).toBe('watershed');

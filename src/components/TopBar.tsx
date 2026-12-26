@@ -1,149 +1,131 @@
-import type { GameMode } from '../contracts';
+import {
+  MODE_CONFIG,
+  RESEARCH_NODES,
+  type GameMode,
+  type GameState,
+  type ScoreBreakdown,
+} from '../contracts';
 import { PillarGlyph } from './JournalOrnament';
 
 interface TopBarProps {
-  mode: GameMode;
-  scout: boolean;
-  kidsMode: boolean;
-  muted: boolean;
-  onModeChange: (mode: GameMode) => void;
-  onToggleScout: () => void;
-  onToggleKids: () => void;
-  onOpenTutorial: () => void;
-  onOpenGuide: () => void;
-  onToggleMute: () => void;
+  state: GameState;
+  scoreA: ScoreBreakdown;
+  scoreB: ScoreBreakdown;
   dailyCompleted?: boolean;
-  dailyStreak?: number;
-  showDaily?: boolean;
-  showBasin?: boolean;
+  onOpenMenu: () => void;
+  onOpenScoreCompare: () => void;
 }
 
+const MODE_SHORT: Record<GameMode, string> = {
+  site: 'Site',
+  watershed: 'Water',
+  daily: 'Daily',
+  basin: 'Basin',
+};
+
 export function TopBar({
-  mode,
-  scout,
-  kidsMode,
-  muted,
-  onModeChange,
-  onToggleScout,
-  onToggleKids,
-  onOpenTutorial,
-  onOpenGuide,
-  onToggleMute,
+  state,
+  scoreA,
+  scoreB,
   dailyCompleted = false,
-  dailyStreak = 0,
-  showDaily = false,
-  showBasin = false,
+  onOpenMenu,
+  onOpenScoreCompare,
 }: TopBarProps) {
+  let escrowed = 0;
+  if (state.staged && state.staged.type === 'BUY') {
+    escrowed += state.staged.cost + (state.staged.accelerate ? 3 : 0);
+  }
+  if (state.partnerGhost && state.partnerGhost.type === 'BUY') {
+    escrowed += state.partnerGhost.cost;
+  }
+  if (state.research?.stagedA) {
+    escrowed += RESEARCH_NODES[state.research.stagedA].costPerTurn;
+  }
+
+  const isDaily = state.mode === 'daily';
+  const goldTarget = MODE_CONFIG[state.mode].medals[2];
+
   return (
     <header
       id="zoneTopBar"
-      className="border-b-2 border-[#162E1F] bg-gradient-to-b from-[#2A5339] to-[#21422D] px-2.5 py-1.5 text-[#FDFBF6] shadow-sm"
+      className="shrink-0 border-b-2 border-[#162E1F] bg-gradient-to-b from-[#2A5339] to-[#21422D] px-2 py-1.5 text-[#FDFBF6] shadow-sm"
     >
-      {/* Row 1: Brand + utility controls (fits cleanly in 390px without overflow) */}
-      <div className="flex items-center justify-between gap-1.5">
-        <div className="flex items-center gap-1.5 font-serif text-[15px] font-bold tracking-[0.12em]">
-          <PillarGlyph kind="compass" size={15} />
-          <span>ECOTONE</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <button
-            id="btnScout"
-            type="button"
-            onClick={onToggleScout}
-            className={`rounded-md border px-2 py-1 text-[10.5px] font-bold transition-colors ${
-              scout
-                ? 'border-[#F3E7D3] bg-[#C2410C] text-[#FDFBF6]'
-                : 'border-[#FDFBF6]/30 bg-[#FDFBF6]/10 text-[#FDFBF6] hover:bg-[#FDFBF6]/20'
-            }`}
-          >
-            Scout
-          </button>
-          <button
-            id="btnKids"
-            type="button"
-            onClick={onToggleKids}
-            title="Primary School Simple Words Mode"
-            className={`rounded-md border px-2 py-1 text-[10.5px] font-bold transition-colors ${
-              kidsMode
-                ? 'border-[#E5A93C] bg-[#E5A93C] text-[#232B24]'
-                : 'border-[#FDFBF6]/30 bg-[#FDFBF6]/10 text-[#FDFBF6] hover:bg-[#FDFBF6]/20'
-            }`}
-          >
-            {kidsMode ? 'Kids: ON' : 'Kids: OFF'}
-          </button>
-          <button
-            id="btnTutOpen"
-            type="button"
-            onClick={onOpenTutorial}
-            className="rounded-md border border-[#FDFBF6]/30 bg-[#FDFBF6]/10 px-2 py-1 text-[10.5px] font-bold text-[#FDFBF6] hover:bg-[#FDFBF6]/20"
-          >
-            Tutorial
-          </button>
-          <button
-            id="btnGuide"
-            type="button"
-            onClick={onOpenGuide}
-            className="rounded-md border border-[#FDFBF6]/30 bg-[#FDFBF6]/10 px-2 py-1 text-[10.5px] font-bold text-[#FDFBF6] hover:bg-[#FDFBF6]/20"
-          >
-            Guide
-          </button>
-          <button
-            id="btnMute"
-            type="button"
-            onClick={onToggleMute}
-            className="rounded-md border border-[#FDFBF6]/30 bg-[#FDFBF6]/10 px-2 py-1 text-[10.5px] font-bold text-[#FDFBF6] hover:bg-[#FDFBF6]/20"
-          >
-            {muted ? 'Mute' : 'SFX'}
-          </button>
-        </div>
-      </div>
+      <div id="zoneHudRow" className="flex min-h-[30px] items-center justify-between gap-1 text-[11px]">
+        {/* Menu & Active Mode pill */}
+        <button
+          id="btnMenu"
+          type="button"
+          onClick={onOpenMenu}
+          aria-label="Open match menu"
+          title="Menu, Modes & Settings"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#FDFBF6]/30 bg-[#FDFBF6]/12 px-2 py-1 font-serif text-[11.5px] font-bold tracking-wide text-[#FDFBF6] transition-colors hover:bg-[#FDFBF6]/22 active:translate-y-px"
+        >
+          <PillarGlyph kind="menu" size={13} />
+          <span>
+            {MODE_SHORT[state.mode]}
+            {isDaily && dailyCompleted ? ' ✓' : ''}
+          </span>
+          {state.kidsMode && (
+            <span
+              className="h-2 w-2 rounded-full bg-[#E5A93C] ring-1 ring-[#162E1F]"
+              title="Kids Mode ON"
+            />
+          )}
+        </button>
 
-      {/* Row 2: Mode pills */}
-      <div className="mt-1.5 flex items-center gap-0.5 rounded-full bg-[#FDFBF6]/15 p-0.5">
-        <button
-          id="btnModeSite"
-          type="button"
-          onClick={() => onModeChange('site')}
-          className={`flex-1 whitespace-nowrap rounded-full px-1.5 py-1 text-[10px] font-bold transition-colors ${
-            mode === 'site' ? 'bg-[#FDFBF6] text-eco-primary shadow-sm' : 'text-[#FDFBF6]/90 hover:bg-[#FDFBF6]/10'
-          }`}
+        {/* Turn Counter */}
+        <span
+          id="hudTurn"
+          className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-[#FDFBF6]/25 bg-[#193323]/75 px-1.5 py-1 text-[10.5px] font-bold text-[#F6F2E8] tabular-nums"
         >
-          Site (19)
-        </button>
-        <button
-          id="btnModeWater"
-          type="button"
-          onClick={() => onModeChange('watershed')}
-          className={`flex-1 whitespace-nowrap rounded-full px-1.5 py-1 text-[10px] font-bold transition-colors ${
-            mode === 'watershed' ? 'bg-[#FDFBF6] text-eco-primary shadow-sm' : 'text-[#FDFBF6]/90 hover:bg-[#FDFBF6]/10'
-          }`}
+          {state.over ? 'Done' : `T${state.turn}/${state.maxTurns}`}
+        </span>
+
+        {/* Live Scores (tap either to diagnose) */}
+        <div className="flex min-w-0 items-center gap-1">
+          <button
+            id="hudScore"
+            type="button"
+            onClick={onOpenScoreCompare}
+            title={state.kidsMode ? 'Tap to see how your Points add up' : 'Tap for live score breakdown'}
+            className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-[#88B88D] bg-eco-bioSoft px-1.5 py-1 text-[10.5px] font-extrabold text-eco-primary shadow-sm hover:bg-eco-meadow active:translate-y-px tabular-nums"
+          >
+            {`You ${scoreA.total}`}
+          </button>
+          {isDaily ? (
+            <span
+              id="hudDailyGoal"
+              className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-[#DFB968] bg-eco-techSoft px-1.5 py-1 text-[10.5px] font-extrabold text-[#7A500D] tabular-nums"
+            >
+              {`Gold ${goldTarget}`}
+            </span>
+          ) : (
+            <button
+              id="hudRival"
+              type="button"
+              onClick={onOpenScoreCompare}
+              title={state.kidsMode ? 'Tap to compare with the Other Team' : 'Tap to see why Rival has this score'}
+              className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-[#D49F6E] bg-eco-hazardSoft px-1.5 py-1 text-[10.5px] font-extrabold text-[#8A3B08] shadow-sm hover:bg-[#EED9B7] active:translate-y-px tabular-nums"
+            >
+              {`${state.kidsMode ? 'Other' : 'Rival'} ${scoreB.total} ▾`}
+            </button>
+          )}
+        </div>
+
+        {/* Shared Team Credits / Coins */}
+        <span
+          id="hudCredits"
+          title={state.kidsMode ? 'Shared Team Coins' : 'Shared Eco-Credits'}
+          className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md border border-[#8FC0CB] bg-eco-hydroSoft px-1.5 py-1 text-[10.5px] font-extrabold text-eco-hydro tabular-nums"
         >
-          Water (37)
-        </button>
-        {showDaily && (
-          <button
-            id="btnModeDaily"
-            type="button"
-            onClick={() => onModeChange('daily')}
-            className={`flex-1 whitespace-nowrap rounded-full px-1.5 py-1 text-[10px] font-bold transition-colors ${
-              mode === 'daily' ? 'bg-[#FDFBF6] text-eco-primary shadow-sm' : 'text-[#FDFBF6]/90 hover:bg-[#FDFBF6]/10'
-            }`}
-          >
-            Daily{dailyCompleted ? ' ✓' : ''}{dailyStreak > 0 ? ` ${dailyStreak}d` : ''}
-          </button>
-        )}
-        {showBasin && (
-          <button
-            id="btnModeBasin"
-            type="button"
-            onClick={() => onModeChange('basin')}
-            className={`flex-1 whitespace-nowrap rounded-full px-1.5 py-1 text-[10px] font-bold transition-colors ${
-              mode === 'basin' ? 'bg-[#FDFBF6] text-eco-primary shadow-sm' : 'text-[#FDFBF6]/90 hover:bg-[#FDFBF6]/10'
-            }`}
-          >
-            Basin (61)
-          </button>
-        )}
+          <PillarGlyph kind="coin" size={12} />
+          <span>{state.creditsA}</span>
+          {escrowed > 0 ? (
+            <span className="text-[9.5px] font-extrabold text-[#B45309]">{`(-${escrowed})`}</span>
+          ) : (
+            !state.kidsMode && <span className="text-[9.5px] font-bold opacity-80">Cr</span>
+          )}
+        </span>
       </div>
     </header>
   );

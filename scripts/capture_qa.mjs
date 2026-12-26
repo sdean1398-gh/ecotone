@@ -4,11 +4,28 @@ const BASE = 'http://127.0.0.1:4173/';
 const bad = [];
 
 async function checkOverflow(page, label) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  if (overflow > 0) bad.push(`OVERFLOW ${label}: +${overflow}px`);
-  return overflow;
+  const m = await page.evaluate(() => ({
+    hx: document.documentElement.scrollWidth - window.innerWidth,
+    vy: document.documentElement.scrollHeight - window.innerHeight,
+  }));
+  if (m.hx > 0) bad.push(`H-OVERFLOW ${label}: +${m.hx}px`);
+  if (m.vy > 0) bad.push(`V-OVERFLOW ${label}: +${m.vy}px`);
+  return m;
+}
+
+async function openMode(page, btnId) {
+  await page.locator('#btnMenu').click();
+  await page.locator('#matchMenuDrawer').waitFor({ state: 'visible' });
+  await page.locator(btnId).click();
+  await page.waitForTimeout(160);
+}
+
+async function toggleKids(page) {
+  await page.locator('#btnMenu').click();
+  await page.locator('#matchMenuDrawer').waitFor({ state: 'visible' });
+  await page.locator('#btnKids').click();
+  await page.locator('#btnCloseMenu').click();
+  await page.waitForTimeout(120);
 }
 
 async function playTutorTurn(page) {
@@ -29,7 +46,42 @@ async function snap(page, path, label) {
   await page.waitForTimeout(180);
   const ov = await checkOverflow(page, label);
   await page.screenshot({ path });
-  console.log(`SHOT ${path} (overflow=${ov})`);
+  console.log(`SHOT ${path} (h=${ov.hx}, v=${ov.vy})`);
+}
+
+async function runPhone660(browser) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 660 } });
+  const page = await context.newPage();
+  page.on('console', (m) => m.type() === 'error' && bad.push(`CONSOLE(phone660): ${m.text()}`));
+  page.on('pageerror', (e) => bad.push(`PAGEERR(phone660): ${e.message}`));
+  page.on('response', (r) => r.status() >= 400 && bad.push(`HTTP(phone660) ${r.status()} ${r.url()}`));
+
+  await page.goto(BASE);
+  await page.locator('#btnSkipToGame').click();
+  await page.waitForTimeout(250);
+  await snap(page, 'screenshots/qa-phone660-site.png', 'phone660-site');
+
+  await page.locator('#btnTutor').click();
+  await page.locator('#tutorCard').waitFor({ state: 'visible' });
+  await snap(page, 'screenshots/qa-phone660-site-tutor.png', 'phone660-site-tutor');
+  await page.locator('#btnDismissTutor').click();
+
+  await openMode(page, '#btnModeWater');
+  await playTutorTurn(page);
+  await playTutorTurn(page);
+  await page.waitForTimeout(450);
+  await snap(page, 'screenshots/qa-phone660-watershed.png', 'phone660-watershed');
+
+  await openMode(page, '#btnModeBasin');
+  await playTutorTurn(page);
+  await page.waitForTimeout(450);
+  await snap(page, 'screenshots/qa-phone660-basin.png', 'phone660-basin');
+
+  await page.locator('#btnMenu').click();
+  await page.locator('#matchMenuDrawer').waitFor({ state: 'visible' });
+  await snap(page, 'screenshots/qa-phone660-menu.png', 'phone660-menu');
+
+  await context.close();
 }
 
 async function runForViewport(browser, tag, width, height) {
@@ -39,15 +91,15 @@ async function runForViewport(browser, tag, width, height) {
   page.on('pageerror', (e) => bad.push(`PAGEERR(${tag}): ${e.message}`));
   page.on('response', (r) => r.status() >= 400 && bad.push(`HTTP(${tag}) ${r.status()} ${r.url()}`));
 
-  // Scene 1: Welcome Goal Card (with Hero Banner)
+  // Scene 1: Welcome Goal Card
   await page.goto(BASE);
   await page.locator('img[src="/assets/ui/welcome-hero.webp"]').waitFor({ state: 'visible' });
   await page.waitForTimeout(250);
   await snap(page, `screenshots/qa-1-welcome-${tag}.png`, `welcome-${tag}`);
 
-  // Scene 2: Tier 2 Watershed mid-match (clusters + foundation ring + partner ghost + meadow wash)
+  // Scene 2: Tier 2 Watershed mid-match
   await page.locator('#btnSkipToGame').click();
-  await page.locator('#btnModeWater').click();
+  await openMode(page, '#btnModeWater');
   let wsMetrics = { clusterEdges: 0, rings: 0, ghosts: 0 };
   for (let i = 0; i < 8; i++) {
     await playTutorTurn(page);
@@ -60,13 +112,13 @@ async function runForViewport(browser, tag, width, height) {
       break;
     }
   }
-  await page.waitForTimeout(450); // let maturation bloom settle cleanly
+  await page.waitForTimeout(450);
   console.log(`WATERSHED(${tag})`, JSON.stringify(wsMetrics));
   await snap(page, `screenshots/qa-2-watershed-${tag}.png`, `watershed-${tag}`);
 
   // Scene 3: Tier 3 Basin (61-hex board + Kids Mode Research & Contracts modals)
-  await page.locator('#btnModeBasin').click();
-  await page.locator('#btnKids').click();
+  await openMode(page, '#btnModeBasin');
+  await toggleKids(page);
   await playTutorTurn(page);
   await playTutorTurn(page);
   await page.waitForTimeout(450);
@@ -86,14 +138,14 @@ async function runForViewport(browser, tag, width, height) {
     await page.locator('#btnCloseContracts').click();
   }
 
-  // Scene 4: End-of-Match Medal Screen (with illustrated Medallion + Share Result)
-  await page.locator('#btnKids').click(); // back to Standard for crisp VP labels
+  // Scene 4: End-of-Match Medal Screen
+  await toggleKids(page);
   let gotMedal = false;
   for (let attempt = 0; attempt < 5; attempt++) {
     if (attempt < 3) {
-      await page.locator('#btnModeSite').click();
+      await openMode(page, '#btnModeSite');
     } else {
-      await page.locator('#btnModeWater').click();
+      await openMode(page, '#btnModeWater');
     }
     const maxT = attempt < 3 ? 8 : 13;
     for (let i = 0; i < maxT; i++) {
@@ -123,6 +175,7 @@ async function runForViewport(browser, tag, width, height) {
 
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
 try {
+  await runPhone660(browser);
   await runForViewport(browser, 'mobile', 390, 844);
   await runForViewport(browser, 'desktop', 1280, 800);
 } finally {

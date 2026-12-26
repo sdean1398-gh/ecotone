@@ -30,8 +30,8 @@ export function WelcomeModal({
   if (!open) return null;
 
   return (
-    <div id="welcomeOverlay" className="fixed inset-0 z-[60] flex items-center justify-center bg-[#232B24]/65 p-4">
-      <div className="journal-card relative max-h-[92vh] w-full max-w-[420px] overflow-y-auto rounded-2xl border-t-[6px] border-t-eco-primary p-4">
+    <div id="welcomeOverlay" className="fixed inset-0 z-[60] flex items-center justify-center bg-[#232B24]/65 p-3">
+      <div className="journal-card relative max-h-[94dvh] w-full max-w-[420px] overflow-y-auto rounded-2xl border-t-[6px] border-t-eco-primary p-4">
         <CornerSprig position="tr" />
         <CornerSprig position="bl" />
         {HAS_HERO_ASSET && !heroFailed && (

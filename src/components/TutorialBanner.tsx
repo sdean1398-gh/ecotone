@@ -58,18 +58,18 @@ export function TutorialBanner({ tutorial, kidsMode, onExit, onNext }: TutorialB
   return (
     <section
       id="tutBar"
-      className="flex flex-col gap-1.5 border-b-2 border-l-4 border-b-eco-hydro border-l-eco-hydro bg-eco-hydroSoft px-3 py-2 text-[12px] text-[#143D47]"
+      className="flex shrink-0 flex-col gap-1 border-b-2 border-l-4 border-b-eco-hydro border-l-eco-hydro bg-eco-hydroSoft px-2.5 py-1.5 text-[11px] text-[#143D47]"
     >
       <div className="flex items-center justify-between font-extrabold">
         <span id="tutTitle">{title}</span>
-        <span id="tutStepPill" className="rounded-full bg-eco-hydro px-2 py-0.5 text-[10px] text-[#FDFBF6]">
+        <span id="tutStepPill" className="shrink-0 rounded-full bg-eco-hydro px-2 py-0.5 text-[9.5px] text-[#FDFBF6]">
           STEP {tutorial.step}/3
         </span>
       </div>
       <div id="tutBody" className="leading-snug">
         {body}
       </div>
-      <div className="mt-0.5 flex items-center justify-between">
+      <div className="flex items-center justify-between">
         <button
           id="btnTutExit"
           type="button"
@@ -83,7 +83,7 @@ export function TutorialBanner({ tutorial, kidsMode, onExit, onNext }: TutorialB
             id="btnTutNext"
             type="button"
             onClick={onNext}
-            className="token-cta rounded-lg px-3 py-1.5 text-[11.5px] font-extrabold text-[#FDFBF6]"
+            className="token-cta rounded-lg px-2.5 py-1 text-[11px] font-extrabold text-[#FDFBF6]"
           >
             {nextText}
           </button>

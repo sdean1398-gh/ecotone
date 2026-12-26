@@ -70,11 +70,14 @@ test('Phase 3A: Daily Solo deterministic launch, localStorage persistence, and S
   expect(typeof parsed.completedDates[todayDate].bestVP).toBe('number');
 
   await page.reload();
+  await page.locator('#btnWelcomeDaily').waitFor({ state: 'visible' });
+  await page.locator('#btnWelcomeDaily').click();
+  await page.locator('#btnMenu').click();
   await expect(page.locator('#btnModeDaily')).toContainText('✓');
   await expect(page.locator('#btnModeDaily')).toContainText('1d');
+  await page.locator('#btnCloseMenu').click();
 
   // Confirm deterministic seed gives exact same primary lock on relaunch
-  await page.locator('#btnWelcomeDaily').click();
   const relaunchSnap = await page.evaluate(() => window.game!);
   expect(relaunchSnap.primaryLockKey).toBe(initialSnap.primaryLockKey);
   expect(relaunchSnap.handTiles).toEqual(initialSnap.handTiles);

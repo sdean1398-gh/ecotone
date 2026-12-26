@@ -75,12 +75,15 @@ test('Hour 2 Gate 2: all 31 WebP assets return 200, decode cleanly, and render w
 
   // 3. Visit Watershed (Tier 2), Basin (Tier 3), and complete an 8-turn Site match to EndMatch
   await page.locator('#btnSkipToGame').click();
+  await page.locator('#btnMenu').click();
   await page.locator('#btnModeWater').click();
   await expect(page.locator('#hexSvg')).toBeVisible();
 
+  await page.locator('#btnMenu').click();
   await page.locator('#btnModeBasin').click();
   await expect(page.locator('#btnOpenResearch')).toBeVisible();
 
+  await page.locator('#btnMenu').click();
   await page.locator('#btnModeSite').click();
   for (let i = 0; i < 8; i++) {
     if (await page.evaluate(() => window.game!.over)) break;

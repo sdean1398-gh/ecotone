@@ -28,21 +28,23 @@ import {
   stageResearchNode,
 } from './engine/gameReducer';
 import { isTileLegalForLock, legalHexesFor } from './engine/locks';
+import { getMarketPrice } from './engine/market';
 import { getMedalTier, scoreBoard } from './engine/scoring';
 import { getTodayDateString } from './engine/rng';
 import { useAudioFoley } from './hooks/useAudioFoley';
 import { getDailySummary, recordDailyCompletion } from './utils/dailyStorage';
-import { cName, curUnit, rName, tFact, tName } from './utils/labels';
+import { cName, curUnit, lLabel, rName, tFact, tName, tShort } from './utils/labels';
 import { copyTextToClipboard, formatShareCard } from './utils/shareCard';
-import { CoachBanner } from './components/CoachBanner';
+import { getCoachTipText } from './components/CoachBanner';
+import { CommandDock, type DockTab } from './components/CommandDock';
 import { ContractsModal } from './components/ContractsModal';
 import { EndMatchModal } from './components/EndMatchModal';
 import { FieldGuideModal } from './components/FieldGuideModal';
-import { HandTray } from './components/HandTray';
-import { HexBoard } from './components/HexBoard';
+import { GrantsModal } from './components/GrantsModal';
+import { HexBoard, type BoardBannerState } from './components/HexBoard';
 import { HudPanel } from './components/HudPanel';
-import { MarketRibbon } from './components/MarketRibbon';
-import { PartnerStrip } from './components/PartnerStrip';
+import { PillarGlyph } from './components/JournalOrnament';
+import { MatchMenuDrawer } from './components/MatchMenuDrawer';
 import { ResearchModal } from './components/ResearchModal';
 import { ScoreCompareModal } from './components/ScoreCompareModal';
 import { SpotlightTour } from './components/SpotlightTour';
@@ -66,7 +68,11 @@ export default function App() {
 
   const [state, setState] = useState<GameState>(() => createNewGame('site'));
   const [welcomeOpen, setWelcomeOpen] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [grantsOpen, setGrantsOpen] = useState(false);
+  const [dockTab, setDockTab] = useState<DockTab>('hand');
   const [coachHidden, setCoachHidden] = useState(false);
+  const [lastTurnFlash, setLastTurnFlash] = useState<string | null>(null);
   const [tourActive, setTourActive] = useState(false);
   const [tourIdx, setTourIdx] = useState(0);
   const [scoreModalOpen, setScoreModalOpen] = useState(false);
@@ -81,6 +87,7 @@ export default function App() {
   const [viewport, setViewport] = useState<ViewportState>({ zoom: 1, panX: 0, panY: 0 });
   const [dailySummary, setDailySummary] = useState(() => getDailySummary(getTodayDateString()));
   const toastTimerRef = useRef<number | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
   const matureTimerRef = useRef<number | null>(null);
   const lockRippleTimerRef = useRef<number | null>(null);
 
@@ -88,6 +95,12 @@ export default function App() {
     setToast(msg);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  const flashLastTurn = useCallback((msg: string) => {
+    setLastTurnFlash(msg);
+    if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
+    flashTimerRef.current = window.setTimeout(() => setLastTurnFlash(null), 3600);
   }, []);
 
   const spawnPopups = useCallback((boardState: GameState, maturedKeys: HexKey[]) => {
@@ -192,26 +205,35 @@ export default function App() {
     window.game = snapshot;
   }, [scoreA, scoreB, state, tourActive, tourIdx, viewport]);
 
-  const startMode = useCallback(
-    (mode: GameMode) => {
-      setTourActive(false);
-      setEndModalOpen(false);
-      setScoreModalOpen(false);
-      setPopups([]);
-      if (matureTimerRef.current) window.clearTimeout(matureTimerRef.current);
-      if (lockRippleTimerRef.current) window.clearTimeout(lockRippleTimerRef.current);
-      setJustMaturedKeys(new Set());
-      setLockRippleKeys(new Set());
-      setState((prev) =>
-        createNewGame(mode, { kidsMode: prev.kidsMode, rivalDiff: prev.rivalDiff }),
-      );
-    },
-    [],
-  );
+  const startMode = useCallback((mode: GameMode) => {
+    setTourActive(false);
+    setEndModalOpen(false);
+    setScoreModalOpen(false);
+    setGrantsOpen(false);
+    setResearchOpen(false);
+    setContractsOpen(false);
+    setMenuOpen(false);
+    setDockTab('hand');
+    setLastTurnFlash(null);
+    setPopups([]);
+    if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
+    if (matureTimerRef.current) window.clearTimeout(matureTimerRef.current);
+    if (lockRippleTimerRef.current) window.clearTimeout(lockRippleTimerRef.current);
+    setJustMaturedKeys(new Set());
+    setLockRippleKeys(new Set());
+    setState((prev) =>
+      createNewGame(mode, { kidsMode: prev.kidsMode, rivalDiff: prev.rivalDiff }),
+    );
+  }, []);
 
   const startSpotlightTour = useCallback(() => {
     setWelcomeOpen(false);
+    setMenuOpen(false);
+    setGrantsOpen(false);
     setEndModalOpen(false);
+    setDockTab('hand');
+    setLastTurnFlash(null);
+    if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current);
     if (matureTimerRef.current) window.clearTimeout(matureTimerRef.current);
     if (lockRippleTimerRef.current) window.clearTimeout(lockRippleTimerRef.current);
     setJustMaturedKeys(new Set());
@@ -286,8 +308,25 @@ export default function App() {
         return;
       }
 
-      if (state.boardA.locks[k]) {
+      const lock = state.boardA.locks[k];
+      if (lock) {
         sfx.lift();
+        const focusing = state.focusedLockKey !== k;
+        if (focusing) {
+          const handHasMatch = state.handYou.some((h) => isTileLegalForLock(lock, h.tid));
+          if (!handHasMatch) {
+            const availCr =
+              state.creditsA +
+              1 -
+              (state.research?.stagedA ? RESEARCH_NODES[state.research.stagedA].costPerTurn : 0);
+            const shopHasAffordableMatch = (Object.keys(state.market) as TileId[]).some(
+              (tid) => isTileLegalForLock(lock, tid) && getMarketPrice(state.market, tid) <= availCr,
+            );
+            if (shopHasAffordableMatch) {
+              setDockTab('shop');
+            }
+          }
+        }
         setState((prev) => ({
           ...prev,
           focusedLockKey: prev.focusedLockKey === k ? null : k,
@@ -298,7 +337,20 @@ export default function App() {
         showToast(`${tName(tid, state.kidsMode)} (${PILLAR_NAME[td.pillar]}): ${tFact(tid, state.kidsMode)}`);
       }
     },
-    [sfx, showToast, state.boardA, state.kidsMode, state.over, state.scout, state.selected],
+    [
+      sfx,
+      showToast,
+      state.boardA,
+      state.creditsA,
+      state.focusedLockKey,
+      state.handYou,
+      state.kidsMode,
+      state.market,
+      state.over,
+      state.research,
+      state.scout,
+      state.selected,
+    ],
   );
 
   const handleSelectHand = useCallback(
@@ -456,6 +508,10 @@ export default function App() {
     }
     const { state: next, events } = resolveTurn(state);
     setState(next);
+    setDockTab('hand');
+    if (next.lastTurnSummary) {
+      flashLastTurn(next.lastTurnSummary);
+    }
 
     if (events.maturedKeys.length > 0) {
       sfx.mature();
@@ -493,7 +549,7 @@ export default function App() {
       sfx.win();
       setEndModalOpen(true);
     }
-  }, [sfx, showToast, spawnPopups, state]);
+  }, [flashLastTurn, sfx, showToast, spawnPopups, state]);
 
   const shareCardText = useMemo(() => {
     if (!state.over) return undefined;
@@ -574,34 +630,163 @@ export default function App() {
     sfx.lift();
   }, [sfx]);
 
+  // Derived floating corner overlays & contextual banner
+  const doneResearchCount = state.research
+    ? RESEARCH_NODE_ORDER.filter((id) => state.research!.nodesA[id].completedTurn !== null).length
+    : 0;
+
+  const siteCoachText =
+    state.tier === 'site'
+      ? getCoachTipText(state.turn, coachHidden, state.over, state.tutorial.active, state.kidsMode)
+      : null;
+
+  const topBanner: BoardBannerState | null = state.scout
+    ? { text: 'RIVAL BOARD — Tap Scout to return', tone: 'scout' }
+    : preview
+      ? { text: preview.text, tone: 'preview' }
+      : state.selected
+        ? { text: `Tap a green hex to place ${tName(state.selected.tid, state.kidsMode)}`, tone: 'dark' }
+        : state.focusedLockKey && state.boardA.locks[state.focusedLockKey]
+          ? {
+              text: `${lLabel(state.boardA.locks[state.focusedLockKey].lids[0], state.kidsMode)}: Tap a matching tile below`,
+              tone: 'coach',
+            }
+          : lastTurnFlash
+            ? { text: lastTurnFlash, tone: 'flash', onDismiss: () => setLastTurnFlash(null) }
+            : siteCoachText
+              ? { text: siteCoachText, tone: 'coach', onDismiss: () => setCoachHidden(true) }
+              : null;
+
+  const ghost = state.partnerGhost;
+  const botShortLabel = ghost
+    ? ghost.type === 'BUY'
+      ? `Buy ${tShort(ghost.tid, state.kidsMode)} ${ghost.cost}`
+      : tShort(ghost.tid, state.kidsMode)
+    : 'Waiting';
+  const botFullTitle = ghost
+    ? `${state.kidsMode ? 'Robot Buddy' : 'Teammate Bot'} will ${ghost.type === 'BUY' ? `buy ${tShort(ghost.tid, state.kidsMode)} (${ghost.cost} ${curUnit(state.kidsMode)})` : `place ${tShort(ghost.tid, state.kidsMode)}`} — tap to pivot`
+    : 'Bot waiting';
+
+  const topLeftOverlay =
+    state.tier !== 'site' ? (
+      <button
+        id="btnOpenGrants"
+        type="button"
+        onClick={() => {
+          sfx.lift();
+          setGrantsOpen(true);
+        }}
+        title={state.kidsMode ? 'View Bonus Goals' : 'View Public Grants'}
+        className="token-btn inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#DFB968] bg-eco-surface/95 px-2.5 py-1 text-[10.5px] font-extrabold text-[#5C3D0B] shadow-sm backdrop-blur-sm hover:bg-eco-techSoft"
+      >
+        <PillarGlyph kind="award" size={12} />
+        <span>{`${state.kidsMode ? 'Goals' : 'Grants'} ${state.grants.length}`}</span>
+      </button>
+    ) : null;
+
+  const topRightOverlay =
+    state.tier === 'basin' && state.research && state.contracts ? (
+      <>
+        <button
+          id="btnOpenResearch"
+          type="button"
+          onClick={() => {
+            sfx.lift();
+            setResearchOpen(true);
+          }}
+          title={state.kidsMode ? 'Open Team Science Lab' : 'Open Parallel Team Lab'}
+          className="token-btn inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#8FC0CB] bg-eco-hydroSoft/95 px-2 py-1 text-[10.5px] font-extrabold text-[#145360] shadow-sm backdrop-blur-sm hover:bg-[#D4E9EE]"
+        >
+          <PillarGlyph kind="flask" size={11} />
+          <span>{`Lab ${doneResearchCount}/9`}</span>
+          {state.research.stagedA && <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />}
+        </button>
+        <button
+          id="btnOpenContracts"
+          type="button"
+          onClick={() => {
+            sfx.lift();
+            setContractsOpen(true);
+          }}
+          title={state.kidsMode ? 'Open Bonus Missions' : 'Open Strings-Attached Contracts'}
+          className={`token-btn inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-1 text-[10.5px] font-extrabold shadow-sm backdrop-blur-sm ${
+            state.contracts.activeA
+              ? 'border-[#DFB968] bg-eco-techSoft/95 text-[#7A500D] hover:bg-[#F5E6C4]'
+              : state.turn <= state.contracts.freezeUntilA
+                ? 'border-[#D9A77A] bg-eco-hazardSoft/95 text-[#8A3B08]'
+                : 'border-[#96C09A] bg-eco-bioSoft/95 text-eco-primary hover:bg-eco-meadow'
+          }`}
+        >
+          <PillarGlyph kind="scroll" size={11} />
+          <span>
+            {state.contracts.activeA
+              ? `${Math.max(0, state.contracts.activeA.deadlineTurn - state.turn + 1)}t left`
+              : state.turn <= state.contracts.freezeUntilA
+                ? `Pause ${state.contracts.freezeUntilA - state.turn + 1}t`
+                : state.kidsMode
+                  ? 'Missions'
+                  : 'Contracts'}
+          </span>
+        </button>
+      </>
+    ) : null;
+
+  const bottomLeftOverlay = (
+    <div id="zonePartnerStrip">
+      <button
+        id="btnPivot"
+        type="button"
+        onClick={handlePivotBot}
+        title={botFullTitle}
+        className="token-btn inline-flex max-w-[152px] items-center gap-1 rounded-full border border-[#2563EB] bg-[#EDF4FC]/95 px-2.5 py-1 text-[10.5px] font-bold text-[#1D4ED8] shadow-sm backdrop-blur-sm hover:bg-[#DBEAFE]"
+      >
+        <PillarGlyph kind="bot" size={13} />
+        <span id="partnerText" className="truncate">
+          {botShortLabel}
+        </span>
+        <span className="shrink-0 text-[10px]">↻</span>
+      </button>
+    </div>
+  );
+
+  const bottomRightOverlay = (
+    <button
+      id="btnScout"
+      type="button"
+      onClick={() => {
+        sfx.lift();
+        setState((prev) => ({ ...prev, scout: !prev.scout }));
+      }}
+      title={state.scout ? 'Return to your board' : 'Peek at Rival Team board'}
+      className={`token-btn inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10.5px] font-extrabold shadow-sm backdrop-blur-sm ${
+        state.scout
+          ? 'border-[#F3E7D3] bg-[#C2410C] text-[#FDFBF6]'
+          : 'border-[#C9BFA9] bg-eco-surface/95 text-eco-ink hover:bg-eco-soil/60'
+      }`}
+    >
+      <PillarGlyph kind="eye" size={12} />
+      <span>{state.scout ? 'Back' : 'Scout'}</span>
+    </button>
+  );
+
   return (
     <div className="app-shell">
       <TopBar
-        mode={state.mode}
-        scout={state.scout}
-        kidsMode={state.kidsMode}
-        muted={sfx.muted}
-        onModeChange={(m) => {
-          sfx.lift();
-          setResearchOpen(false);
-          setContractsOpen(false);
-          startMode(m);
-        }}
-        onToggleScout={() => {
-          sfx.lift();
-          setState((prev) => ({ ...prev, scout: !prev.scout }));
-        }}
-        onToggleKids={handleToggleKids}
-        onOpenTutorial={startSpotlightTour}
-        onOpenGuide={() => {
-          sfx.lift();
-          setGuideOpen(true);
-        }}
-        onToggleMute={sfx.toggleMute}
-        showDaily
-        showBasin
+        state={state}
+        scoreA={scoreA}
+        scoreB={scoreB}
         dailyCompleted={dailySummary.completedToday}
-        dailyStreak={dailySummary.currentStreak}
+        onOpenMenu={() => {
+          sfx.lift();
+          setMenuOpen(true);
+        }}
+        onOpenScoreCompare={() => setScoreModalOpen(true)}
+      />
+
+      <HudPanel
+        state={state}
+        scoreA={scoreA}
+        onOpenScoreCompare={() => setScoreModalOpen(true)}
       />
 
       <TutorialBanner
@@ -626,32 +811,6 @@ export default function App() {
         }}
       />
 
-      <CoachBanner
-        turn={state.turn}
-        hidden={coachHidden}
-        over={state.over}
-        tutorialActive={state.tutorial.active}
-        kidsMode={state.kidsMode}
-        onHide={() => setCoachHidden(true)}
-      />
-
-      <HudPanel
-        state={state}
-        scoreA={scoreA}
-        scoreB={scoreB}
-        preview={preview}
-        onOpenScoreCompare={() => setScoreModalOpen(true)}
-        onGrantClick={handleGrantClick}
-        onOpenResearch={() => {
-          sfx.lift();
-          setResearchOpen(true);
-        }}
-        onOpenContracts={() => {
-          sfx.lift();
-          setContractsOpen(true);
-        }}
-      />
-
       <HexBoard
         state={state}
         popups={popups}
@@ -660,48 +819,44 @@ export default function App() {
         onHexClick={handleHexClick}
         onViewportChange={setViewport}
         enableZoomPan={state.tier === 'basin'}
+        topLeftOverlay={topLeftOverlay}
+        topRightOverlay={topRightOverlay}
+        bottomLeftOverlay={bottomLeftOverlay}
+        bottomRightOverlay={bottomRightOverlay}
+        topBanner={topBanner}
+        floatingTipOverlay={
+          <TutorBanner
+            tip={state.tutorTip}
+            hidden={state.over || state.scout}
+            kidsMode={state.kidsMode}
+            onApply={handleApplyTutor}
+            onDismiss={() => setState((prev) => ({ ...prev, tutorTip: null }))}
+          />
+        }
       />
 
-      <TutorBanner
-        tip={state.tutorTip}
-        hidden={state.over || state.scout}
-        kidsMode={state.kidsMode}
-        onApply={handleApplyTutor}
-      />
-
-      <PartnerStrip
-        mode={state.mode}
-        ghost={state.partnerGhost}
-        kidsMode={state.kidsMode}
-        rivalDiff={state.rivalDiff}
-        automaLog={state.automaLog}
-        onCycleDiff={handleCycleDiff}
-        onPivotBot={handlePivotBot}
-      />
-
-      <MarketRibbon state={state} onSelectMarketTile={handleSelectMarketTile} />
-
-      <HandTray
+      <CommandDock
         state={state}
+        activeTab={dockTab}
+        onTabChange={(tab) => {
+          sfx.lift();
+          setDockTab(tab);
+        }}
         onSelectHand={handleSelectHand}
+        onSelectMarketTile={handleSelectMarketTile}
         onLiquidate={handleLiquidate}
         onTutor={handleTutor}
         onUndo={handleUndo}
         onCommit={handleCommit}
         onToggleAccelerate={handleToggleAccelerate}
-        onReset={() => {
-          sfx.lift();
-          startMode(state.mode);
-          showToast('Fresh landscape generated! Both teams start on this new mirrored map.');
-        }}
       />
 
-      {/* Toast confirmation banner */}
+      {/* Toast confirmation banner (anchored safely above CommandDock) */}
       {toast && (
         <div
           id="toast"
           role="status"
-          className="pointer-events-none fixed bottom-24 left-1/2 z-[100] max-w-[90%] -translate-x-1/2 rounded-xl border border-[#DDD4C1]/30 bg-[#232B24] px-3.5 py-2 text-center text-[11.5px] font-semibold leading-snug text-[#FDFBF6] shadow-lg"
+          className="pointer-events-none fixed bottom-[184px] left-1/2 z-[100] max-w-[90%] -translate-x-1/2 rounded-xl border border-[#DDD4C1]/30 bg-[#232B24]/95 px-3 py-1.5 text-center text-[11px] font-semibold leading-snug text-[#FDFBF6] shadow-lg"
         >
           {toast}
         </div>
@@ -729,6 +884,43 @@ export default function App() {
           setTourActive(false);
           setState((prev) => createTutorialGame(1, prev.kidsMode, prev.rivalDiff));
         }}
+      />
+
+      <MatchMenuDrawer
+        open={menuOpen}
+        mode={state.mode}
+        kidsMode={state.kidsMode}
+        rivalDiff={state.rivalDiff}
+        muted={sfx.muted}
+        dailyCompleted={dailySummary.completedToday}
+        dailyStreak={dailySummary.currentStreak}
+        onModeChange={(m) => {
+          sfx.lift();
+          startMode(m);
+        }}
+        onToggleKids={handleToggleKids}
+        onChangeDiff={handleSetDiff}
+        onCycleDiff={handleCycleDiff}
+        onToggleMute={sfx.toggleMute}
+        onNewMatch={() => {
+          sfx.lift();
+          startMode(state.mode);
+          showToast('Fresh landscape generated! Both teams start on this new mirrored map.');
+        }}
+        onOpenTutorial={startSpotlightTour}
+        onOpenGuide={() => {
+          sfx.lift();
+          setGuideOpen(true);
+        }}
+        onClose={() => setMenuOpen(false)}
+      />
+
+      <GrantsModal
+        open={grantsOpen}
+        grants={state.grants}
+        kidsMode={state.kidsMode}
+        onGrantClick={handleGrantClick}
+        onClose={() => setGrantsOpen(false)}
       />
 
       <WelcomeModal

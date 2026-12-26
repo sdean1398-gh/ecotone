@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   MITIGATION_SET,
   TILES,
@@ -19,6 +19,12 @@ import {
 import { lLabel, tShort } from '../utils/labels';
 import { TileArt } from './TileIcon';
 
+export interface BoardBannerState {
+  text: string;
+  tone?: 'dark' | 'scout' | 'preview' | 'flash' | 'coach';
+  onDismiss?: () => void;
+}
+
 interface HexBoardProps {
   state: GameState;
   popups: MaturationPopup[];
@@ -27,6 +33,12 @@ interface HexBoardProps {
   onHexClick: (k: HexKey) => void;
   onViewportChange?: (vp: ViewportState) => void;
   enableZoomPan?: boolean;
+  topLeftOverlay?: ReactNode;
+  topRightOverlay?: ReactNode;
+  bottomLeftOverlay?: ReactNode;
+  bottomRightOverlay?: ReactNode;
+  floatingTipOverlay?: ReactNode;
+  topBanner?: BoardBannerState | null;
 }
 
 // ART_DIRECTION.md Pillar Identity Palette (Layer 2)
@@ -59,6 +71,12 @@ export function HexBoard({
   onHexClick,
   onViewportChange,
   enableZoomPan = false,
+  topLeftOverlay,
+  topRightOverlay,
+  bottomLeftOverlay,
+  bottomRightOverlay,
+  floatingTipOverlay,
+  topBanner,
 }: HexBoardProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ width: 390, height: 340 });
@@ -127,11 +145,11 @@ export function HexBoard({
   const cols = board.radius === 2 ? 5.6 : board.radius === 3 ? 7.6 : 9.6;
   const rows = board.radius === 2 ? 5.4 : board.radius === 3 ? 7.4 : 9.4;
   const hexSize = Math.max(
-    18,
-    Math.min((dims.width - 24) / (cols * 1.5), (dims.height - 46) / (rows * Math.sqrt(3))),
+    15,
+    Math.min((dims.width - 20) / (cols * 1.5), (dims.height - 46) / (rows * Math.sqrt(3))),
   );
   const cx = dims.width / 2;
-  const cy = dims.height / 2 + 12;
+  const cy = dims.height / 2;
 
   const legalSet = useMemo(() => {
     if (state.scout || !state.selected) return new Set<HexKey>();
@@ -328,18 +346,6 @@ export function HexBoard({
     onHexClick(k);
   };
 
-  const bannerText = state.scout
-    ? 'VIEWING RIVAL BOARD — Tap Scout to return'
-    : state.focusedLockKey && board.locks[state.focusedLockKey]
-      ? `${lLabel(board.locks[state.focusedLockKey].lids[0], state.kidsMode)}: Tap any gold-ringed tile below!`
-      : state.selected
-        ? `Tap a green hex to place ${TILES[state.selected.tid].name}`
-        : state.staged
-          ? state.staged.type === 'LIQ'
-            ? `Recycling tile — Tap ${state.kidsMode ? 'GO! NEXT TURN' : 'LOCK IN TURN'}`
-            : `Move staged! Tap ${state.kidsMode ? 'GO! NEXT TURN' : 'LOCK IN TURN'}`
-          : 'Tap a tile below, or tap any board hex to inspect it';
-
   const iconScale = (hexSize * 0.64) / 48;
   const labelSize = Math.max(6.2, Math.round(hexSize * 0.21));
   const useSoilTex = AVAILABLE_TERRAIN_ASSETS.has('soil');
@@ -381,7 +387,7 @@ export function HexBoard({
     <div
       id="boardWrap"
       ref={wrapRef}
-      className={`board-surface relative flex min-h-[290px] max-h-[410px] flex-1 select-none items-center justify-center overflow-hidden ${
+      className={`board-surface relative flex min-h-0 flex-1 select-none items-center justify-center overflow-hidden ${
         state.scout ? 'scout-mode' : ''
       }`}
     >
@@ -1006,46 +1012,93 @@ export function HexBoard({
         </g>
       </svg>
 
-      {/* Top instruction pill */}
-      <div
-        id="boardBanner"
-        className={`pointer-events-none absolute left-1/2 top-1.5 max-w-[94%] -translate-x-1/2 truncate rounded-full px-3 py-1 text-[11px] font-semibold text-[#FDFBF6] shadow-sm ${
-          state.scout ? 'bg-orange-700' : 'bg-[#232B24]/85'
-        }`}
-      >
-        {bannerText}
-      </div>
+      {/* Top-left floating chip slot (Grants) */}
+      {topLeftOverlay && (
+        <div className="absolute left-2 top-2 z-20 flex items-center gap-1">{topLeftOverlay}</div>
+      )}
 
-      {/* Basin Zoom/Pan controls */}
-      {enableZoomPan && (
-        <div className="absolute bottom-2 right-2 flex items-center gap-1 rounded-lg border border-eco-border bg-eco-surface/95 p-1 shadow-sm">
-          <button
-            id="btnZoomOut"
-            type="button"
-            className="flex h-7 w-7 items-center justify-center rounded border border-eco-border bg-eco-bg text-sm font-bold text-eco-ink hover:bg-eco-soil/50"
-            onClick={() => updateViewport({ ...viewport, zoom: viewport.zoom - 0.25 })}
-            aria-label="Zoom out"
-          >
-            −
-          </button>
-          <button
-            id="btnZoomReset"
-            type="button"
-            className="h-7 rounded border border-eco-border bg-eco-bg px-1.5 text-[10px] font-extrabold text-eco-ink hover:bg-eco-soil/50 tabular-nums"
-            onClick={() => updateViewport({ zoom: 1, panX: 0, panY: 0 })}
-            aria-label="Reset zoom"
-          >
-            {Math.round(viewport.zoom * 100)}%
-          </button>
-          <button
-            id="btnZoomIn"
-            type="button"
-            className="flex h-7 w-7 items-center justify-center rounded border border-eco-border bg-eco-bg text-sm font-bold text-eco-ink hover:bg-eco-soil/50"
-            onClick={() => updateViewport({ ...viewport, zoom: viewport.zoom + 0.25 })}
-            aria-label="Zoom in"
-          >
-            +
-          </button>
+      {/* Top-right floating chip slot (Basin Lab & Contracts) */}
+      {topRightOverlay && (
+        <div className="absolute right-2 top-2 z-20 flex items-center gap-1">{topRightOverlay}</div>
+      )}
+
+      {/* Contextual top banner (shown only when active — never blocks idle map) */}
+      {topBanner && (
+        <div
+          id="boardBanner"
+          className={`absolute left-1/2 z-20 flex max-w-[94%] -translate-x-1/2 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-bold shadow-sm ${
+            state.tier === 'site' ? 'top-2' : 'top-10'
+          } ${
+            topBanner.tone === 'scout'
+              ? 'border-[#F3E7D3] bg-[#C2410C] text-[#FDFBF6]'
+              : topBanner.tone === 'preview'
+                ? 'border-[#8FB6D9] bg-[#EDF4FA]/95 text-[#1E4B78]'
+                : topBanner.tone === 'flash'
+                  ? 'border-[#96C09A] bg-eco-bioSoft/95 text-eco-primary'
+                  : topBanner.tone === 'coach'
+                    ? 'border-[#DFB968] bg-eco-techSoft/95 text-[#5C3D0B]'
+                    : 'border-transparent bg-[#232B24]/85 text-[#FDFBF6]'
+          } ${topBanner.onDismiss ? 'pointer-events-auto' : 'pointer-events-none'}`}
+        >
+          <span className="truncate">{topBanner.text}</span>
+          {topBanner.onDismiss && (
+            <button
+              type="button"
+              onClick={topBanner.onDismiss}
+              aria-label="Dismiss message"
+              className="shrink-0 rounded-full px-1 text-[12px] font-extrabold leading-none opacity-80 hover:opacity-100"
+            >
+              ×
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Floating Tutor Tip overlay anchored above corner chips (zero layout jump) */}
+      {floatingTipOverlay && (
+        <div className="absolute bottom-11 left-2 right-2 z-30">{floatingTipOverlay}</div>
+      )}
+
+      {/* Bottom-left floating chip slot (Teammate Bot pivot chip) */}
+      {bottomLeftOverlay && (
+        <div className="absolute bottom-2 left-2 z-20">{bottomLeftOverlay}</div>
+      )}
+
+      {/* Bottom-right floating bar (Basin Zoom/Pan beside Scout — single sleek row) */}
+      {(enableZoomPan || bottomRightOverlay) && (
+        <div className="absolute bottom-2 right-2 z-20 flex items-center gap-1">
+          {enableZoomPan && (
+            <div className="flex items-center gap-0.5 rounded-full border border-eco-border bg-eco-surface/95 p-0.5 shadow-sm backdrop-blur-sm">
+              <button
+                id="btnZoomOut"
+                type="button"
+                className="flex h-6 w-6 items-center justify-center rounded-full border border-eco-border bg-eco-bg text-xs font-bold text-eco-ink hover:bg-eco-soil/50"
+                onClick={() => updateViewport({ ...viewport, zoom: viewport.zoom - 0.25 })}
+                aria-label="Zoom out"
+              >
+                −
+              </button>
+              <button
+                id="btnZoomReset"
+                type="button"
+                className="h-6 rounded-full border border-eco-border bg-eco-bg px-1.5 text-[9.5px] font-extrabold text-eco-ink hover:bg-eco-soil/50 tabular-nums"
+                onClick={() => updateViewport({ zoom: 1, panX: 0, panY: 0 })}
+                aria-label="Reset zoom"
+              >
+                {Math.round(viewport.zoom * 100)}%
+              </button>
+              <button
+                id="btnZoomIn"
+                type="button"
+                className="flex h-6 w-6 items-center justify-center rounded-full border border-eco-border bg-eco-bg text-xs font-bold text-eco-ink hover:bg-eco-soil/50"
+                onClick={() => updateViewport({ ...viewport, zoom: viewport.zoom + 0.25 })}
+                aria-label="Zoom in"
+              >
+                +
+              </button>
+            </div>
+          )}
+          {bottomRightOverlay}
         </div>
       )}
     </div>
